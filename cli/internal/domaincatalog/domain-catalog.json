@@ -5,7 +5,8 @@
     {"name": "data-extension", "label": "Data Extension Domains", "description": "Business-data capabilities that use metadata but are not metadata domains."},
     {"name": "integration", "label": "Integration Domains", "description": "External integration and platform API access."},
     {"name": "high-code", "label": "High-code Domains", "description": "Platform development and deployable code assets."},
-    {"name": "governance", "label": "Governance Domains", "description": "Local project delivery and verification governance."}
+    {"name": "governance", "label": "Governance Domains", "description": "Local project delivery and verification governance."},
+    {"name": "observability", "label": "Observability Domains", "description": "Runtime log query and diagnostics served by the devconsole service."}
   ],
   "domains": [
     {
@@ -74,6 +75,17 @@
       "availability": {"msapi": "enabled", "uiapi": "enabled", "universal": "enabled"},
       "documentationCommand": "cloudcc doc methodology/testGovernance introduction", "actions": ["init", "advise", "decide", "record", "doctor"],
       "routes": [{"provider": "all", "backend": "local", "transport": "local", "availability": "enabled"}]
+    },
+    {
+      "name": "systemLog", "label": "System and error log query", "level": "first-class", "kind": "resource",
+      "category": "observability", "backend": "devconsole-svc", "transport": "direct",
+      "availability": {"msapi": "enabled", "uiapi": "enabled", "universal": "enabled"},
+      "documentationCommand": "cloudcc doc platform/systemLog introduction",
+      "actions": ["get"],
+      "routes": [
+        {"provider": "all", "platform": "lightning", "backend": "devconsole", "transport": "direct", "availability": "enabled", "actions": ["get"]},
+        {"provider": "all", "platform": "horizontal", "backend": "devconsole", "transport": "none", "availability": "unsupported"}
+      ]
     }
   ],
   "resources": [

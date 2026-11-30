@@ -1,6 +1,6 @@
 {
   "schemaVersion": "cloudcc-dual-provider-capability-matrix/v1",
-  "releaseBaseline": "2.3.19",
+  "releaseBaseline": "2.3.20",
   "msapiBaseline": {
     "domains": 33,
     "operations": 183,
@@ -28,6 +28,7 @@
       "metadata.uiapi.api-registrars.*": "unsupported_no_mainapp_controller",
       "dataIndex.msapi.*": "enabled",
       "dataBulk.msapi.*": "enabled",
+      "systemLog.get.horizontal": "unsupported_no_devconsole_service",
       "highcode.classes|triggers|timer.struts-action": "contract_tested_no_authoritative_readback",
       "highcode.visualPage|staticResource|customComponent.struts-action": "contract_tested_no_authoritative_readback",
       "highcode.script|html.horizontal": "unsupported_out_of_scope",

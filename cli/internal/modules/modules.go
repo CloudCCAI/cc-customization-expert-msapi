@@ -473,6 +473,8 @@ func Handle(action string, resource string, args []string, stdout io.Writer, std
 		return handleStaticResource(action, args, stdout, stderr, cwd)
 	case "customPage":
 		return handleCustomPage(action, args, stdout, stderr, cwd)
+	case "systemLog", "syslog":
+		return handleSystemLog(action, args, stdout, stderr, cwd)
 	case "visualPage", "visualpage", "page":
 		return handleVisualPage(action, args, stdout, stderr, cwd)
 	case "customComponent", "customcomponent":

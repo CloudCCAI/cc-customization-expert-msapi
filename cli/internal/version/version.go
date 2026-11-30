@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.19"
+const Version = "2.3.20"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -48,6 +48,7 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		}
 		return domaincatalog.WriteDetailWithFormat(stdout, args[0], format)
 	case "changelog":
+		fmt.Fprintln(stderr, "- systemLog is now a first-class observability Domain backed directly by devconsole-svc. cloudcc get systemLog <projectPath> <info|error> queries /log/pc/systemInfoLog and /log/pc/systemErrorLog with the standard baseUrl + devSvcDispatch + apiPath envelope. It is read-only, current-org only, capped to the platform 7-day window, and fails closed on horizontal. Run cloudcc doc platform/systemLog devguide.")
 		fmt.Fprintln(stderr, "- Workflow rule state now persists in the platform BIT(1) column as 0/1 instead of boolean text. Create defaults to 0, enable writes 1, disable writes 0, and a plain update never changes the state. Explicit isactive accepts boolean or 0/1 and is normalized. Requires MetadataService 1.2.26. Run cloudcc doc workflow devguide.")
 		fmt.Fprintln(stderr, "- Workflow time triggers accept the reserved value triggerTime (rule trigger date) for field, alongside real date and date-time fields. The reserved value is written verbatim and is no longer resolved as a physical field. Requires MetadataService 1.2.24. Run cloudcc doc workflow devguide.")
 		fmt.Fprintln(stderr, "- Compact layouts use the first-class compactLayout Domain. MSAPI requires MetadataService 1.2.20+. Run cloudcc doc compactLayout devguide.")
@@ -418,6 +419,11 @@ func Help(stdout io.Writer, stderr io.Writer) int {
 	fmt.Fprintln(stdout, "  cloudcc uploadAttachment openapi <projectPath> <recordId> <filePath> [optionsJson|@file]")
 	fmt.Fprintln(stdout, "  cloudcc submitApproval openapi <projectPath> <bodyJson|@file>")
 	fmt.Fprintln(stdout, "  cloudcc capabilities msapi [projectPath]")
+	fmt.Fprintln(stdout)
+	fmt.Fprintln(stdout, "Observability commands:")
+	fmt.Fprintln(stdout, "  cloudcc doc platform/systemLog [introduction|devguide]")
+	fmt.Fprintln(stdout, "  cloudcc get systemLog <projectPath> <info|error> [encodedBodyJson|@file]")
+	fmt.Fprintln(stdout, "    devconsole-svc /log/pc/systemInfoLog and /log/pc/systemErrorLog; read-only, current-org only, last 7 days, horizontal unsupported")
 	fmt.Fprintln(stdout)
 	if err := domaincatalog.WriteHelp(stdout); err != nil {
 		fmt.Fprintln(stderr, "cloudcc: cannot load Domain catalog:", err)

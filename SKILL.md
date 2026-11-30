@@ -1,12 +1,12 @@
 ---
 name: cc-customization-expert-msapi
-version: 2.3.19-msapi
+version: 2.3.20-msapi
 description: "CloudCC CRM/PaaS 实施与开发的 Go 离线技能。Strict MetadataService package: low-code operations require MetadataService."
 ---
 
-# CloudCC CRM 实施专家技能 MSAPI v2.3.19-msapi
+# CloudCC CRM 实施专家技能 MSAPI v2.3.20-msapi
 
-当前技能版本：`2.3.19-msapi`。分发名：`cc-customization-expert-msapi`。
+当前技能版本：`2.3.20-msapi`。分发名：`cc-customization-expert-msapi`。
 
 ## Provider 规则
 
@@ -91,6 +91,7 @@ tools/bin/cloudcc doc user devguide
 - 接口注册器属于低代码配置元数据：create/update/delete/query 走 MetadataService；Lightning 的 debug/logs/logDetail 保持 setup-svc 实时运行态通道，横纵版不开放这三个动作。高代码调用外部 HTTP 前读取 `platform/apiRegistrar devguide`，源码只使用已调试且为 `ACTIVE` 的 `apiCode`，不得硬编码 URL 或误用软件包标识 `apiName`。从技能 `2.2.33` 开始，接口注册器运行态调试/日志和高代码远程调用调整要求 MetadataService `1.1.41` 或更高版本，并建议 setup-svc `19.7.R8` 或更高版本；setup-svc 分支版本只做提醒，不按字符串直接阻断。
 - 从技能 `2.2.39` 开始，会计年度 `fiscal-years` 纳入年度和下级会计季度：年度详情返回 `fiscalQuarters[]`，年度 spec 可嵌套 `quarters[]`，也可用 `createQuarter/deleteQuarter fiscalYear` 快捷命令；区域层级 `areas` 仅对齐 setup-web 使用的 `/api/area/queryTree`、`/api/area/saveArea`、`/api/area/DeleteArea`。用户管理 CLI 改用 setup-svc `/api/usermange/*`，删除语义为停用用户。
 - 从技能 `2.2.40` 开始，CloudCC `accessToken` 自动刷新如果在 `/api/cauth/token` 失败，会立即返回接口失败原因并提示检查当前环境的 `cloudcc-cli.config.json` 配置，不再继续请求到只剩通用缺 token 错误。
+- 从技能 `2.3.20` 开始，新增一级 Observability Domain `systemLog`，只读查询系统日志，直连 devconsole-svc：`cloudcc get systemLog <projectPath> <info|error> [encodedBodyJson|@file]` 对应 `/log/pc/systemInfoLog` 与 `/log/pc/systemErrorLog`。沿用标准 `baseUrl + devSvcDispatch + apiPath` 与 `{head,body}` envelope，`accessToken` 走 envelope head。仅限当前 token 所属组织，服务端强制最近 7 天窗口，info 日志另有 200 条上限；msapi/uiapi/universal 三包可用，横向版失败关闭。完整用法见 `cloudcc doc platform/systemLog devguide`。
 - 从技能 `2.2.80` 开始，使用 `cloudcc domains` 查看一级 Domain 分类、后端和包可用性。`dataIndex`、`dataBulk` 是 MSAPI-only Data Extension Domain，要求 MetadataService `1.1.71`；UIAPI 在读取凭据和网络请求前拒绝，Universal 仅在选择 MSAPI provider 时允许。`openapi` 是 Integration Domain，直接调用 `api-svc`。
 - 从技能 `2.2.85` 开始，Domain 发现采用能力组与叶子资源两层目录：`cloudcc domain metadata|highcode` 返回子资源，`cloudcc domain fields|classes` 返回别名、provider 路由、命令形式和文档；默认查询完全离线，不代表目标租户实时能力。
 - 从技能 `2.2.86` 开始，CLI 增加横纵版只读基础：`platformMode` 缺省严格按 `lightning` 处理，只有显式 `horizontal` 才进入横纵版；`cloudcc doctor platform` 检查目标、认证状态和能力，`query openapi` 支持只读查询；其他横纵版远程操作必须在 Lightning fallback 前失败关闭。现有 Lightning JSON/accessToken 请求契约不得变化。

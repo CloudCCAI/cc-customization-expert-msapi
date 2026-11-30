@@ -1,7 +1,7 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.19-msapi",
-  "releaseDate": "2026-11-27",
+  "version": "2.3.20-msapi",
+  "releaseDate": "2026-11-30",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",
   "platformSupport": {
@@ -103,7 +103,7 @@
       {
         "capability": "msapi.workflows.bitActiveFlag",
         "label": "Workflow rule state in the platform BIT(1) column",
-        "introducedInSkillVersion": "2.3.19-msapi",
+        "introducedInSkillVersion": "2.3.20-msapi",
         "minimumMetadataServiceVersion": "1.2.26",
         "metadataServiceReleaseTag": "cc-metadata-service-v1.2.26",
         "domains": [
@@ -1432,6 +1432,11 @@
         "name": "governance",
         "label": "Governance Domains",
         "description": "Local project delivery and verification governance."
+      },
+      {
+        "name": "observability",
+        "label": "Observability Domains",
+        "description": "Runtime log query and diagnostics served by the devconsole service."
       }
     ],
     "domains": [
@@ -1765,6 +1770,44 @@
             "backend": "local",
             "transport": "local",
             "availability": "enabled"
+          }
+        ],
+        "packageAvailability": "enabled"
+      },
+      {
+        "name": "systemLog",
+        "label": "System and error log query",
+        "level": "first-class",
+        "kind": "resource",
+        "category": "observability",
+        "backend": "devconsole-svc",
+        "transport": "direct",
+        "availability": {
+          "msapi": "enabled",
+          "uiapi": "enabled",
+          "universal": "enabled"
+        },
+        "documentationCommand": "cloudcc doc platform/systemLog introduction",
+        "actions": [
+          "get"
+        ],
+        "routes": [
+          {
+            "provider": "all",
+            "platform": "lightning",
+            "backend": "devconsole",
+            "transport": "direct",
+            "availability": "enabled",
+            "actions": [
+              "get"
+            ]
+          },
+          {
+            "provider": "all",
+            "platform": "horizontal",
+            "backend": "devconsole",
+            "transport": "none",
+            "availability": "unsupported"
           }
         ],
         "packageAvailability": "enabled"

@@ -1,4 +1,6 @@
-# cc-customization-expert-msapi v2.3.19-msapi
+# cc-customization-expert-msapi v2.3.20-msapi
+
+系统日志查询使用一级 `systemLog` Domain：`cloudcc get systemLog <projectPath> <info|error> [encodedBodyJson|@file]` 直连 devconsole-svc，只读、仅限当前组织、最近 7 天，横向版失败关闭。详见 `cloudcc doc platform/systemLog devguide`。
 
 关键信息布局使用独立的 `compactLayout` Domain。运行 `cloudcc doc compactLayout devguide` 查看命令、分配约束和 provider 差异。
 
