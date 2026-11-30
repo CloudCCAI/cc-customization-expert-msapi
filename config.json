@@ -1,6 +1,6 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.20-msapi",
+  "version": "2.3.21-msapi",
   "releaseDate": "2026-11-30",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",
@@ -103,7 +103,7 @@
       {
         "capability": "msapi.workflows.bitActiveFlag",
         "label": "Workflow rule state in the platform BIT(1) column",
-        "introducedInSkillVersion": "2.3.20-msapi",
+        "introducedInSkillVersion": "2.3.19-msapi",
         "minimumMetadataServiceVersion": "1.2.26",
         "metadataServiceReleaseTag": "cc-metadata-service-v1.2.26",
         "domains": [
