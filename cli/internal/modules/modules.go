@@ -413,6 +413,9 @@ func Handle(action string, resource string, args []string, stdout io.Writer, std
 	if resource == "queues" {
 		resource = "queue"
 	}
+	if resource == "market-sea" || resource == "market-seas" || resource == "marketsea" || resource == "pool" {
+		resource = "marketSea"
+	}
 	if resource == "dashboard-folder" || resource == "dashboardfolder" {
 		resource = "dashboardFolder"
 	}
@@ -499,6 +502,8 @@ func Handle(action string, resource string, args []string, stdout io.Writer, std
 		return handlePublicGroup(action, args, stdout, cwd)
 	case "queue":
 		return handleQueue(action, args, stdout, cwd)
+	case "marketSea":
+		return handleMarketSea(action, args, stdout, cwd)
 	case "dupeCatcher":
 		return handleDupeCatcher(action, args, stdout, cwd)
 	case "emailTemplate", "emailTemplateFolder":

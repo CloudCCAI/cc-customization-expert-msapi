@@ -145,6 +145,10 @@ func normalizeModule(module string) (string, error) {
 	if strings.EqualFold(module, "queue") || strings.EqualFold(module, "queues") {
 		return "platform/queue", nil
 	}
+	if strings.EqualFold(module, "marketSea") || strings.EqualFold(module, "marketsea") ||
+		strings.EqualFold(module, "market-sea") || strings.EqualFold(module, "market-seas") || strings.EqualFold(module, "pool") {
+		return "platform/marketSea", nil
+	}
 	if strings.EqualFold(module, "dupeCatcher") || strings.EqualFold(module, "dupe-catcher") ||
 		strings.EqualFold(module, "dupe-catchers") {
 		return "platform/dupeCatcher", nil

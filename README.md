@@ -1,10 +1,12 @@
-# cc-customization-expert-msapi v2.3.21-msapi
+# cc-customization-expert-msapi v2.3.22-msapi
 
 系统日志查询使用一级 `systemLog` Domain：`cloudcc get systemLog <projectPath> <info|error> [encodedBodyJson|@file]` 直连 devconsole-svc，只读、仅限当前组织、最近 7 天，横向版失败关闭。详见 `cloudcc doc platform/systemLog devguide`。
 
 关键信息布局使用独立的 `compactLayout` Domain。运行 `cloudcc doc compactLayout devguide` 查看命令、分配约束和 provider 差异。
 
 角色、公用小组和队列的 MSAPI create 可选提交各自文档声明的不超过 20 位根 ID；内部关系 ID 仍由服务端生成。角色完整生命周期、父角色候选、子树移动和用户分配见 `cloudcc doc role devguide`；不要手工提交角色闭包、gap 或 level。
+
+客户与潜在客户公海池设置使用一级 `marketSea` Domain，覆盖池、成员/字段、生成队列镜像、持有上限与开关。MSAPI 要求 MetadataService 1.2.28+；Lightning UIAPI 强制写前读取和写后回读，Horizontal 失败关闭。运行 `cloudcc doc marketSea devguide` 查看完整命令与安全边界。
 
 搜索布局使用前先执行 `cloudcc capabilities searchLayout` 和目标 section 的 `candidates`，完整命令与 JSON 契约见 `cloudcc doc searchLayout devguide`。
 

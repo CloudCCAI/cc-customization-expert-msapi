@@ -94,6 +94,12 @@ var lowCodeShortcutDomains = map[string]string{
 	"public_group":           "public-groups",
 	"publicgroup":            "public-groups",
 	"queue":                  "queues",
+	"marketSea":              "market-seas",
+	"marketsea":              "market-seas",
+	"market-sea":             "market-seas",
+	"market-seas":            "market-seas",
+	"market_sea":             "market-seas",
+	"pool":                   "market-seas",
 	"compactLayout":          "compact-layouts",
 	"compact-layout":         "compact-layouts",
 	"compact-layouts":        "compact-layouts",
@@ -234,6 +240,16 @@ var lowCodeShortcutActions = map[string]bool{
 	"reorder-public":                     true,
 	"pin":                                true,
 	"unpin":                              true,
+	"limits":                             true,
+	"switch":                             true,
+	"configureLimits":                    true,
+	"configure-limits":                   true,
+	"upsertLimit":                        true,
+	"upsert-limit":                       true,
+	"deleteLimit":                        true,
+	"delete-limit":                       true,
+	"setSwitch":                          true,
+	"set-switch":                         true,
 }
 
 // IsLowCodeShortcut returns true for legacy low-code metadata CLI shortcuts that
@@ -244,7 +260,7 @@ func IsLowCodeShortcut(action string, resource string) bool {
 		return true
 	}
 	if strings.TrimSpace(action) == "capabilities" {
-		return ok && (domain == "profiles" || domain == "search-layouts" || domain == "roles" || domain == "public-groups" || domain == "mobile-settings" || domain == "queues" || domain == "email-templates" || domain == "dupe-catchers" || domain == "object-views" || resource == "dashboardFolder" || resource == "dashboard-folder" || resource == "dashboardfolder" || isWorkflowActionDomain(domain))
+		return ok && (domain == "profiles" || domain == "search-layouts" || domain == "roles" || domain == "public-groups" || domain == "mobile-settings" || domain == "queues" || domain == "market-seas" || domain == "email-templates" || domain == "dupe-catchers" || domain == "object-views" || resource == "dashboardFolder" || resource == "dashboard-folder" || resource == "dashboardfolder" || isWorkflowActionDomain(domain))
 	}
 	if !lowCodeShortcutActions[strings.TrimSpace(action)] {
 		return false
@@ -304,6 +320,9 @@ func HandleLowCodeShortcut(action string, resource string, args []string, stdout
 	}
 	if domain == "queues" && (isShortcutRead(action) || strings.TrimSpace(action) == "candidates" || strings.TrimSpace(action) == "capabilities" || strings.TrimSpace(action) == "impact") {
 		return handleQueueReadShortcut(action, projectPath, rest, stdout, cwd)
+	}
+	if domain == "market-seas" && (isShortcutRead(action) || strings.TrimSpace(action) == "candidates" || strings.TrimSpace(action) == "capabilities" || strings.TrimSpace(action) == "limits" || strings.TrimSpace(action) == "switch" || strings.TrimSpace(action) == "impact" || strings.TrimSpace(action) == "audit") {
+		return handleMarketSeaReadShortcut(action, projectPath, rest, stdout, cwd)
 	}
 	if domain == "email-templates" && (isShortcutRead(action) || strings.TrimSpace(action) == "capabilities" || strings.TrimSpace(action) == "impact") {
 		return handleEmailTemplateReadShortcut(action, resource, projectPath, rest, stdout, cwd)
@@ -1796,6 +1815,66 @@ func handleQueueReadShortcut(action string, projectPath string, args []string, s
 	return c.getJSON(stdout, "/metadata/v1/queues/"+url.PathEscape(strings.TrimSpace(args[0])))
 }
 
+func handleMarketSeaReadShortcut(action string, projectPath string, args []string, stdout io.Writer, cwd string) error {
+	c, _, err := newClient([]string{projectPath}, cwd)
+	if err != nil {
+		return err
+	}
+	action = strings.TrimSpace(action)
+	if action == "capabilities" {
+		if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+			return fmt.Errorf("cloudcc capabilities marketSea <projectPath> <Account|Lead>")
+		}
+		return c.getJSON(stdout, "/metadata/v1/market-seas/capabilities?object="+url.QueryEscape(strings.TrimSpace(args[0])))
+	}
+	if action == "candidates" {
+		includeInactive := len(args) > 0 && strings.TrimSpace(args[len(args)-1]) == "--include-inactive"
+		if includeInactive {
+			args = args[:len(args)-1]
+		}
+		if len(args) < 2 || len(args) > 3 || strings.TrimSpace(args[0]) == "" {
+			return fmt.Errorf("cloudcc candidates marketSea <projectPath> <Account|Lead> <users|fields> [filter] [--include-inactive]")
+		}
+		values := url.Values{}
+		values.Set("object", strings.TrimSpace(args[0]))
+		values.Set("kind", strings.TrimSpace(args[1]))
+		if len(args) == 3 && strings.TrimSpace(args[2]) != "" {
+			values.Set("filter", strings.TrimSpace(args[2]))
+		}
+		if includeInactive {
+			values.Set("includeInactive", "true")
+		}
+		return c.getJSON(stdout, "/metadata/v1/market-seas/candidates?"+values.Encode())
+	}
+	if action == "limits" || action == "switch" || action == "audit" {
+		if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+			return fmt.Errorf("cloudcc %s marketSea <projectPath> <Account|Lead>", action)
+		}
+		return c.getJSON(stdout, "/metadata/v1/market-seas/"+action+"?object="+url.QueryEscape(strings.TrimSpace(args[0])))
+	}
+	if action == "impact" {
+		if len(args) != 3 || strings.TrimSpace(args[0]) == "" || strings.TrimSpace(args[1]) == "" || strings.TrimSpace(args[2]) != "delete" {
+			return fmt.Errorf("cloudcc impact marketSea <projectPath> <Account|Lead> <pool-id-or-unique-name> delete")
+		}
+		return c.getJSON(stdout, "/metadata/v1/market-seas/"+url.PathEscape(strings.TrimSpace(args[1]))+"/delete-impact?object="+url.QueryEscape(strings.TrimSpace(args[0])))
+	}
+	if action == "getList" || action == "get" {
+		if len(args) < 1 || len(args) > 2 || strings.TrimSpace(args[0]) == "" {
+			return fmt.Errorf("cloudcc get marketSea <projectPath> <Account|Lead> [filter]")
+		}
+		values := url.Values{}
+		values.Set("object", strings.TrimSpace(args[0]))
+		if len(args) == 2 && strings.TrimSpace(args[1]) != "" {
+			values.Set("filter", strings.TrimSpace(args[1]))
+		}
+		return c.getJSON(stdout, "/metadata/v1/market-seas?"+values.Encode())
+	}
+	if len(args) != 2 || strings.TrimSpace(args[0]) == "" || strings.TrimSpace(args[1]) == "" {
+		return fmt.Errorf("cloudcc detail marketSea <projectPath> <Account|Lead> <pool-id-or-unique-name>")
+	}
+	return c.getJSON(stdout, "/metadata/v1/market-seas/"+url.PathEscape(strings.TrimSpace(args[1]))+"?object="+url.QueryEscape(strings.TrimSpace(args[0])))
+}
+
 func handleEmailTemplateReadShortcut(action string, resource string, projectPath string, args []string, stdout io.Writer, cwd string) error {
 	c, _, err := newClient([]string{projectPath}, cwd)
 	if err != nil {
@@ -3068,6 +3147,66 @@ func shortcutProjectPath(args []string, cwd string) (string, []string) {
 
 func shortcutPlanSpec(action string, resource string, args []string) (map[string]any, string, error) {
 	operation := shortcutOperation(action, resource)
+	if lowCodeShortcutDomains[strings.TrimSpace(resource)] == "market-seas" {
+		action = strings.TrimSpace(action)
+		switch action {
+		case "create":
+			if len(args) != 1 || !looksLikeJSONArg(args[0]) {
+				return nil, "", fmt.Errorf("cloudcc create marketSea <projectPath> <@pool-create.json>")
+			}
+			body, err := parseObject(args[0], "cloudcc create marketSea")
+			return body, "create", err
+		case "update", "assign":
+			if len(args) != 3 || strings.TrimSpace(args[0]) == "" || strings.TrimSpace(args[1]) == "" || !looksLikeJSONArg(args[2]) {
+				return nil, "", fmt.Errorf("cloudcc %s marketSea <projectPath> <Account|Lead> <pool-selector> <@spec.json>", action)
+			}
+			body, err := parseObject(args[2], "cloudcc "+action+" marketSea")
+			if err != nil {
+				return nil, "", err
+			}
+			body["object"] = strings.TrimSpace(args[0])
+			body["selector"] = strings.TrimSpace(args[1])
+			return body, action, nil
+		case "delete":
+			if len(args) != 2 || strings.TrimSpace(args[0]) == "" || strings.TrimSpace(args[1]) == "" {
+				return nil, "", fmt.Errorf("cloudcc delete marketSea <projectPath> <Account|Lead> <pool-selector>")
+			}
+			return map[string]any{"object": strings.TrimSpace(args[0]), "selector": strings.TrimSpace(args[1])}, "delete", nil
+		case "configureLimits", "configure-limits":
+			if len(args) != 2 || strings.TrimSpace(args[0]) == "" || !looksLikeJSONArg(args[1]) {
+				return nil, "", fmt.Errorf("cloudcc configureLimits marketSea <projectPath> <Account|Lead> <@limits.json>")
+			}
+			body, err := parseObject(args[1], "cloudcc configureLimits marketSea")
+			if err != nil {
+				return nil, "", err
+			}
+			body["object"] = strings.TrimSpace(args[0])
+			return body, "configure-limits", nil
+		case "upsertLimit", "upsert-limit":
+			if len(args) != 3 || strings.TrimSpace(args[0]) == "" || strings.TrimSpace(args[1]) == "" {
+				return nil, "", fmt.Errorf("cloudcc upsertLimit marketSea <projectPath> <Account|Lead> <user-selector> <limit>")
+			}
+			limit, err := strconv.Atoi(strings.TrimSpace(args[2]))
+			if err != nil || limit <= 0 {
+				return nil, "", fmt.Errorf("limit must be a positive integer")
+			}
+			return map[string]any{"object": strings.TrimSpace(args[0]), "user": strings.TrimSpace(args[1]), "limit": limit}, "upsert-limit", nil
+		case "deleteLimit", "delete-limit":
+			if len(args) != 2 || strings.TrimSpace(args[0]) == "" || strings.TrimSpace(args[1]) == "" {
+				return nil, "", fmt.Errorf("cloudcc deleteLimit marketSea <projectPath> <Account|Lead> <user-selector>")
+			}
+			return map[string]any{"object": strings.TrimSpace(args[0]), "user": strings.TrimSpace(args[1])}, "delete-limit", nil
+		case "setSwitch", "set-switch":
+			if len(args) != 2 || strings.TrimSpace(args[0]) == "" {
+				return nil, "", fmt.Errorf("cloudcc setSwitch marketSea <projectPath> <Account|Lead> <true|false>")
+			}
+			enabled, err := strconv.ParseBool(strings.TrimSpace(args[1]))
+			if err != nil {
+				return nil, "", fmt.Errorf("enabled must be true or false")
+			}
+			return map[string]any{"object": strings.TrimSpace(args[0]), "enabled": enabled}, "set-switch", nil
+		}
+	}
 	if lowCodeShortcutDomains[strings.TrimSpace(resource)] == "dupe-catchers" {
 		switch strings.TrimSpace(action) {
 		case "create-rule", "createRule":
@@ -4189,6 +4328,26 @@ func shortcutBodySpec(action string, resource string, args []string) (map[string
 }
 
 func shortcutOperation(action string, resource string) string {
+	if lowCodeShortcutDomains[strings.TrimSpace(resource)] == "market-seas" {
+		switch strings.TrimSpace(action) {
+		case "configureLimits", "configure-limits":
+			return "configure-limits"
+		case "upsertLimit", "upsert-limit":
+			return "upsert-limit"
+		case "deleteLimit", "delete-limit":
+			return "delete-limit"
+		case "setSwitch", "set-switch":
+			return "set-switch"
+		case "update", "save", "modify", "editSave":
+			return "update"
+		case "assign":
+			return "assign"
+		case "delete", "remove":
+			return "delete"
+		case "create":
+			return "create"
+		}
+	}
 	if lowCodeShortcutDomains[strings.TrimSpace(resource)] == "email-templates" {
 		folder := strings.TrimSpace(resource) == "emailTemplateFolder"
 		switch strings.TrimSpace(action) {

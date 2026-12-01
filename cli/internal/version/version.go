@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.21"
+const Version = "2.3.22"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -48,6 +48,7 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		}
 		return domaincatalog.WriteDetailWithFormat(stdout, args[0], format)
 	case "changelog":
+		fmt.Fprintln(stderr, "- marketSea is now a first-class Account/Lead public-pool settings Domain: complete relational pool/queue aggregates, members and ordered fields, default/user holding limits, guarded deletion, diagnostics, audited binding-authenticated switches, MSAPI plan/apply/readback/rollback, Lightning UIAPI merge/readback adapters, and fail-closed horizontal UIAPI. Requires MetadataService 1.2.28. Run cloudcc doc marketSea devguide.")
 		fmt.Fprintln(stderr, "- Release governance parity: the canonical source skill, all six bundled CLI binaries, generated distributions, archives, GitHub packages, and installed MSAPI skill now move together. No command contract changes from 2.3.20.")
 		fmt.Fprintln(stderr, "- systemLog is now a first-class observability Domain backed directly by devconsole-svc. cloudcc get systemLog <projectPath> <info|error> queries /log/pc/systemInfoLog and /log/pc/systemErrorLog with the standard baseUrl + devSvcDispatch + apiPath envelope. It is read-only, current-org only, capped to the platform 7-day window, and fails closed on horizontal. Run cloudcc doc platform/systemLog devguide.")
 		fmt.Fprintln(stderr, "- Workflow rule state now persists in the platform BIT(1) column as 0/1 instead of boolean text. Create defaults to 0, enable writes 1, disable writes 0, and a plain update never changes the state. Explicit isactive accepts boolean or 0/1 and is normalized. Requires MetadataService 1.2.26. Run cloudcc doc workflow devguide.")

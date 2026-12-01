@@ -33,6 +33,7 @@ var metadataServicePromptWriter io.Writer = console.Stderr()
 type client struct {
 	baseURL          string
 	setupServiceURL  string
+	setupBinding     string
 	apiServiceURL    string
 	token            string
 	cloudccUserToken string
@@ -1442,10 +1443,12 @@ func newClient(args []string, cwd string) (*client, []string, error) {
 		return nil, nil, err
 	}
 	setupServiceURL := ""
+	setupBinding := ""
 	apiServiceURL := ""
 	language := "zh"
 	if cfg, cfgErr := config.Load(projectPath); cfgErr == nil {
 		setupServiceURL = config.SetupServiceRequestTarget(cfg)
+		setupBinding = strings.TrimSpace(config.String(cfg, "binding"))
 		apiServiceURL = config.APIServiceRequestTarget(cfg)
 		if configuredLanguage := strings.TrimSpace(config.String(cfg, "language")); configuredLanguage != "" {
 			language = configuredLanguage
@@ -1468,6 +1471,7 @@ func newClient(args []string, cwd string) (*client, []string, error) {
 	return &client{
 		baseURL:          strings.TrimRight(baseURL, "/"),
 		setupServiceURL:  setupServiceURL,
+		setupBinding:     setupBinding,
 		apiServiceURL:    apiServiceURL,
 		token:            token,
 		cloudccUserToken: userToken,
@@ -2633,6 +2637,9 @@ func (c *client) doJSON(method string, path string, payload []byte) ([]byte, int
 	if c.setupServiceURL != "" {
 		req.Header.Set("X-CloudCC-Setup-Service-Base-URL", c.setupServiceURL)
 	}
+	if c.setupBinding != "" {
+		req.Header.Set("X-CloudCC-Setup-Binding", c.setupBinding)
+	}
 	if c.expressionSyntax.FieldSuffix != "" {
 		req.Header.Set(expressionsyntax.RequestHeader, c.expressionSyntax.FieldSuffix)
 	}
@@ -2684,6 +2691,9 @@ func (c *client) doReader(method string, path string, reader io.Reader, contentT
 	}
 	if c.setupServiceURL != "" {
 		req.Header.Set("X-CloudCC-Setup-Service-Base-URL", c.setupServiceURL)
+	}
+	if c.setupBinding != "" {
+		req.Header.Set("X-CloudCC-Setup-Binding", c.setupBinding)
 	}
 	if c.expressionSyntax.FieldSuffix != "" {
 		req.Header.Set(expressionsyntax.RequestHeader, c.expressionSyntax.FieldSuffix)
@@ -2809,7 +2819,7 @@ func isHighCodeResourceDomain(value string) bool {
 func isCanonicalDomain(value string) bool {
 	switch strings.TrimSpace(value) {
 	case "objects", "fields", "field-dependencies", "lookup-filters", "search-layouts", "compact-layouts", "field-tracking", "ccchat", "mobile-settings", "detail-page-reports", "global-select-lists", "record-types", "layouts", "profiles", "permissions",
-		"sharing-rules", "validation-rules", "applications", "menus", "buttons", "roles", "public-groups", "queues", "custom-settings", "dupe-catchers",
+		"sharing-rules", "validation-rules", "applications", "menus", "buttons", "roles", "public-groups", "queues", "market-seas", "custom-settings", "dupe-catchers",
 		"single-sign-ons", "identity-providers", "approval-processes", "reports", "dashboards", "object-views", "api-registrars",
 		"fiscal-years", "areas":
 		return true
@@ -2836,6 +2846,8 @@ func normalizeDomain(value string) string {
 		return "ccchat"
 	case "mobileSetting", "mobileSettings", "mobile-setting", "mobile_settings", "mobilesetting", "mobilesettings":
 		return "mobile-settings"
+	case "marketSea", "marketsea", "market-sea", "market_sea", "market-seas", "pool":
+		return "market-seas"
 	case "detailPageReport", "detail-page-report", "detail_page_report", "detailpagereport", "detailPageChart", "detail-page-chart":
 		return "detail-page-reports"
 	case "recordType", "record-type", "record_type":

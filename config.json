@@ -1,7 +1,7 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.21-msapi",
-  "releaseDate": "2026-11-30",
+  "version": "2.3.22-msapi",
+  "releaseDate": "2026-12-01",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",
   "platformSupport": {
@@ -100,6 +100,40 @@
     "sourceOfTruth": "cc-customization-expert-go/config.json",
     "policy": "When an MSAPI skill capability requires a minimum MetadataService server version, record the capability dependency here and keep generated skill package config.json in sync.",
     "minimumByCapability": [
+      {
+        "capability": "msapi.marketSeas.canonicalLifecycle",
+        "label": "Account and Lead public-pool settings lifecycle",
+        "introducedInSkillVersion": "2.3.22-msapi",
+        "minimumMetadataServiceVersion": "1.2.28",
+        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.28",
+        "domains": [
+          "market-seas"
+        ],
+        "operations": [
+          "list",
+          "detail",
+          "capabilities",
+          "candidates",
+          "limits",
+          "switch",
+          "delete-impact",
+          "audit",
+          "create",
+          "update",
+          "assign",
+          "delete",
+          "configure-limits",
+          "upsert-limit",
+          "delete-limit",
+          "set-switch",
+          "plan",
+          "apply",
+          "changes",
+          "rollback",
+          "readback"
+        ],
+        "reason": "Requires the complete tenant-relational public-pool aggregate, generated-queue mirror invariants, natural-key holding limits, guarded deletion, drift/readback/rollback, and audited setup-service switch compensation."
+      },
       {
         "capability": "msapi.workflows.bitActiveFlag",
         "label": "Workflow rule state in the platform BIT(1) column",
@@ -1489,6 +1523,7 @@
           "roles",
           "public-groups",
           "queues",
+          "market-seas",
           "email-templates",
           "custom-settings",
           "dupe-catchers",
@@ -3080,6 +3115,93 @@
         "documentation": {
           "introduction": "cloudcc doc platform/queue introduction",
           "devguide": "cloudcc doc platform/queue devguide"
+        },
+        "packageAvailability": "enabled"
+      },
+      {
+        "name": "market-seas",
+        "label": "Account and Lead public-pool settings",
+        "kind": "resource",
+        "parent": "metadata",
+        "category": "metadata",
+        "aliases": [
+          "marketSea",
+          "marketsea",
+          "market-sea",
+          "pool"
+        ],
+        "availability": {
+          "msapi": "enabled",
+          "uiapi": "provider-adapter",
+          "universal": "provider-selected"
+        },
+        "minimumBackendVersion": "1.2.28",
+        "routes": [
+          {
+            "provider": "msapi",
+            "backend": "metadata-service",
+            "transport": "msapi",
+            "availability": "enabled"
+          },
+          {
+            "provider": "uiapi",
+            "platform": "lightning",
+            "backend": "setup-svc",
+            "transport": "uiapi",
+            "availability": "provider-adapter"
+          },
+          {
+            "provider": "uiapi",
+            "platform": "horizontal",
+            "backend": "main-app",
+            "transport": "uiapi",
+            "availability": "unavailable",
+            "reason": "No verified maintained horizontal public-pool Struts contract."
+          }
+        ],
+        "actions": [
+          "get",
+          "detail",
+          "capabilities",
+          "candidates",
+          "limits",
+          "switch",
+          "impact",
+          "audit",
+          "create",
+          "update",
+          "assign",
+          "delete",
+          "configureLimits",
+          "upsertLimit",
+          "deleteLimit",
+          "setSwitch",
+          "plan",
+          "apply",
+          "changes",
+          "rollback"
+        ],
+        "commands": [
+          "cloudcc get marketSea <projectPath> <Account|Lead> [filter]",
+          "cloudcc detail marketSea <projectPath> <Account|Lead> <selector>",
+          "cloudcc capabilities marketSea <projectPath> <Account|Lead>",
+          "cloudcc candidates marketSea <projectPath> <Account|Lead> <users|fields> [filter] [--include-inactive]",
+          "cloudcc limits marketSea <projectPath> <Account|Lead>",
+          "cloudcc switch marketSea <projectPath> <Account|Lead>",
+          "cloudcc impact marketSea <projectPath> <Account|Lead> <selector> delete",
+          "cloudcc audit marketSea <projectPath> <Account|Lead>",
+          "cloudcc create marketSea <projectPath> <@spec.json>",
+          "cloudcc update marketSea <projectPath> <Account|Lead> <selector> <@patch.json>",
+          "cloudcc assign marketSea <projectPath> <Account|Lead> <selector> <@assignment.json>",
+          "cloudcc delete marketSea <projectPath> <Account|Lead> <selector>",
+          "cloudcc configureLimits marketSea <projectPath> <Account|Lead> <@limits.json>",
+          "cloudcc upsertLimit marketSea <projectPath> <Account|Lead> <user-selector> <limit>",
+          "cloudcc deleteLimit marketSea <projectPath> <Account|Lead> <user-selector>",
+          "cloudcc setSwitch marketSea <projectPath> <Account|Lead> <true|false>"
+        ],
+        "documentation": {
+          "introduction": "cloudcc doc platform/marketSea introduction",
+          "devguide": "cloudcc doc platform/marketSea devguide"
         },
         "packageAvailability": "enabled"
       },

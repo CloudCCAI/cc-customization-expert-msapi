@@ -1,12 +1,12 @@
 ---
 name: cc-customization-expert-msapi
-version: 2.3.21-msapi
+version: 2.3.22-msapi
 description: "CloudCC CRM/PaaS 实施与开发的 Go 离线技能。Strict MetadataService package: low-code operations require MetadataService."
 ---
 
-# CloudCC CRM 实施专家技能 MSAPI v2.3.21-msapi
+# CloudCC CRM 实施专家技能 MSAPI v2.3.22-msapi
 
-当前技能版本：`2.3.21-msapi`。分发名：`cc-customization-expert-msapi`。
+当前技能版本：`2.3.22-msapi`。分发名：`cc-customization-expert-msapi`。
 
 ## Provider 规则
 
@@ -15,6 +15,7 @@ description: "CloudCC CRM/PaaS 实施与开发的 Go 离线技能。Strict Metad
 - 公用小组必须使用一级 `publicGroup` Domain。成员只使用 `user`、`role`、`roleAndSubordinates`、`publicGroup` 四类。MSAPI create 可选提交不超过 20 位的根 `id`，内部行 ID 仍由服务端生成；MSAPI 支持 add/remove/replace、循环与漂移保护、删除引用保护，Lightning UIAPI 仅安全适配完整 replace，horizontal UIAPI 失败关闭。完整流程见 `cloudcc doc publicGroup devguide`。
 - 角色必须使用一级 `role` Domain。写入前先读取 capabilities、候选和当前详情；MSAPI create 可选提交不超过 20 位的根 `roleId`，且不能与外部身份同传；移动使用独立 move，用户分配使用 add/remove/replace。不得提交 closure、gap、level、closure 行 ID、角色组 ID、审计字段或原始列。完整流程见 `cloudcc doc role devguide`。
 - 队列必须使用一级 `queue` Domain。MSAPI create 可选提交不超过 20 位的根 `queueId`；成员、对象关系和生成视图 ID 仍由服务端生成。对象移除或删除前必须清理 owner 引用。完整流程见 `cloudcc doc queue devguide`。
+- 客户与潜在客户公海池设置必须使用一级 `marketSea` Domain。先读取对象能力、候选、详情、持有上限、开关与删除影响；MSAPI 关系聚合事务执行，开关经 setup-service 补偿执行；Lightning UIAPI 强制写前合并和写后回读，Horizontal 失败关闭。完整流程见 `cloudcc doc marketSea devguide`。
 - 搜索布局必须先运行 `cloudcc capabilities searchLayout <projectPath> <object>`，再对要修改的 section 运行 `cloudcc candidates searchLayout <projectPath> <object> <section>`；写入前阅读 `cloudcc doc searchLayout devguide`。六类 section 的字段和对象支持范围不得硬编码猜测。
 - 选项列表字段（单选/多选）新增选项前，必须先读取目标字段的已有选项；引用全局选项列表时还须读取所绑定列表的已有值。按目标字段或列表及选项自然键去重，已有选项直接复用，不重复创建；提交内容须符合当前接口的增量或全量语义，全量更新必须保留已有选项。提交后必须回读，确认新增值存在、无重复且已有选项未丢失；回读不一致时不得宣告完成，也不得盲目重复提交。完整操作见 `cloudcc doc fields devguide`。
 

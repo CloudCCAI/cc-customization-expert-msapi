@@ -22,6 +22,7 @@ var aliases = map[string]string{
 	"mobileSetting": "mobile-settings", "mobileSettings": "mobile-settings", "mobile-setting": "mobile-settings", "mobile-settings": "mobile-settings",
 	"publicGroup": "publicGroup", "publicGroups": "publicGroup", "public-group": "publicGroup", "public-groups": "publicGroup", "public_group": "publicGroup", "publicgroup": "publicGroup",
 	"queue": "queue", "queues": "queue",
+	"marketSea": "marketSea", "marketsea": "marketSea", "market-sea": "marketSea", "market-seas": "marketSea", "pool": "marketSea",
 	"dupeCatcher": "dupeCatcher", "dupe-catcher": "dupeCatcher", "dupe-catchers": "dupeCatcher",
 }
 
@@ -50,6 +51,9 @@ func HandleLowCode(action string, resource string, _ []string, _ io.Writer, _ st
 	}
 	if resource == "queue" {
 		return fmt.Errorf("queue_horizontal_uiapi_unsupported: horizontal UIAPI has no verified queue persistence contract; use MSAPI")
+	}
+	if resource == "marketSea" {
+		return fmt.Errorf("market_sea_horizontal_uiapi_unsupported: horizontal UIAPI has no verified maintained public-pool Struts contract; use MSAPI")
 	}
 	if resource == "dupeCatcher" {
 		return fmt.Errorf("dupe_catcher_horizontal_uiapi_unsupported: horizontal UIAPI has no verified duplicate-catcher persistence contract; use MSAPI")
