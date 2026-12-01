@@ -2,6 +2,16 @@
 
 简档（Profile）定义用户的应用、菜单、对象、字段、记录类型、布局、系统功能和登录策略等权限。简档属于低代码元数据，CLI 通过 MetadataService 查询和计划执行，不再用 `standard-catalog` 猜测简档数据。
 
+当元数据已经存在、但某个简档中缺少对应权限配置项时，先运行只读检查；补建命令只生成受保护的
+MetadataService 计划，不会直接写入：
+
+```bash
+cloudcc audit profile . <profile> objects <object-id>
+cloudcc repair profile . <profile> objects <object-id>
+```
+
+完整状态解释、安全默认、批量检查、执行、复查和回滚步骤见 `cloudcc doc profile devguide`。
+
 ## 可用命令
 
 | 操作 | 命令 | 行为 |
@@ -10,6 +20,8 @@
 | 详情 | `cloudcc detail profile <projectPath> <id\|name\|apiName>` | 先唯一解析选择器，再按 ID 读取详情和引用计数 |
 | 能力 | `cloudcc capabilities profile <projectPath> <selector>` | 读取 Contract 版本、分区、操作及 provider 要求 |
 | 设置/候选 | `cloudcc settings\|candidates profile <projectPath> <selector> <section> [object]` | 读取 Contract 2 类型化状态、候选与 scope fingerprint |
+| 缺失项检查 | `cloudcc audit profile <projectPath> <selector> <resource-type> <resource-id[,resource-id...]>` | 只读检查 1–100 个精确资源 ID |
+| 缺失项补建 | `cloudcc repair profile <projectPath> <selector> <resource-type> <resource-id>` | 只生成单资源补建计划，不自动执行 |
 | 创建/更新 | `cloudcc create\|update profile <projectPath> <specJson\|@file>` | 校验来源或既有权限关系后，只创建 MetadataService plan |
 | 删除 | `cloudcc delete profile <projectPath> <id\|name\|apiName>` | 唯一解析后创建受保护的 delete plan |
 | 执行 | `cloudcc apply msapi <projectPath> <planId>` | 显式执行计划并记录 changes/rollback 证据 |
@@ -122,4 +134,4 @@ cloudcc apply msapi . <planId>
 
 简档能力与 classes/triggers/timer 的 Java 源码发布相互独立。当前版本继续保留 URLDecoder 兼容编码：Java 中的 `+`、`++`、`+=` 会编码为 `%2B`，不会被服务端误解为空格。
 
-*文档版本：2.3.0 | 最后更新：2026-11-05*
+*文档版本：2.3.23 | 最后更新：2026-12-01*

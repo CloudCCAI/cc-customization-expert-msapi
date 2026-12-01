@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.22"
+const Version = "2.3.23"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -48,6 +48,7 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		}
 		return domaincatalog.WriteDetailWithFormat(stdout, args[0], format)
 	case "changelog":
+		fmt.Fprintln(stderr, "- Profile permission configuration coverage now has first-class audit and repair commands. cloudcc audit profile reads one or 1-100 exact resources; cloudcc repair profile creates one guarded ensure-relation plan. Relation-bearing CLI creates default completeProfileRelations=true, explicit permissions are preserved, and missing rows use denied defaults. Requires MetadataService 1.2.29. Run cloudcc doc profile devguide.")
 		fmt.Fprintln(stderr, "- marketSea is now a first-class Account/Lead public-pool settings Domain: complete relational pool/queue aggregates, members and ordered fields, default/user holding limits, guarded deletion, diagnostics, audited binding-authenticated switches, MSAPI plan/apply/readback/rollback, Lightning UIAPI merge/readback adapters, and fail-closed horizontal UIAPI. Requires MetadataService 1.2.28. Run cloudcc doc marketSea devguide.")
 		fmt.Fprintln(stderr, "- Release governance parity: the canonical source skill, all six bundled CLI binaries, generated distributions, archives, GitHub packages, and installed MSAPI skill now move together. No command contract changes from 2.3.20.")
 		fmt.Fprintln(stderr, "- systemLog is now a first-class observability Domain backed directly by devconsole-svc. cloudcc get systemLog <projectPath> <info|error> queries /log/pc/systemInfoLog and /log/pc/systemErrorLog with the standard baseUrl + devSvcDispatch + apiPath envelope. It is read-only, current-org only, capped to the platform 7-day window, and fails closed on horizontal. Run cloudcc doc platform/systemLog devguide.")
@@ -476,6 +477,8 @@ func Help(stdout io.Writer, stderr io.Writer) int {
 	fmt.Fprintln(stdout, "  cloudcc capabilities profile <projectPath> <id|name|apiName>")
 	fmt.Fprintln(stdout, "  cloudcc settings profile <projectPath> <id|name|apiName> <section> [object]")
 	fmt.Fprintln(stdout, "  cloudcc candidates profile <projectPath> <id|name|apiName> <section> [object]")
+	fmt.Fprintln(stdout, "  cloudcc audit profile <projectPath> <id|name|apiName> <resource-type> <resource-id[,resource-id...]>  # read-only, 1-100 IDs")
+	fmt.Fprintln(stdout, "  cloudcc repair profile <projectPath> <id|name|apiName> <resource-type> <resource-id>  # creates a guarded plan only")
 	fmt.Fprintln(stdout, "  cloudcc <replace-*|login-ip|update-password-policy> profile <projectPath> @spec.json  # Contract 2, MetadataService 1.2.0+")
 	fmt.Fprintln(stdout, "  cloudcc delete profile <projectPath> <id|name|apiName>  # resolves uniquely and creates a guarded MetadataService plan")
 	fmt.Fprintln(stdout, "  cloudcc create pagelayout <projectPath> <object> <layoutName> [sourceLayoutId] [isCloneDynamic] [--assign] [--profile <profileId>]... [--record-type <recordTypeId>]... [--include-main-record-type]")

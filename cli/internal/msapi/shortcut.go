@@ -437,11 +437,34 @@ func HandleLowCodeShortcut(action string, resource string, args []string, stdout
 	if resource == "view" && strings.TrimSpace(action) == "copy" {
 		spec["viewContractVersion"] = 2
 	}
+	if operation == "create" && profileRelationCreateEligible(domain, spec) {
+		if _, configured := spec["completeProfileRelations"]; !configured {
+			spec["completeProfileRelations"] = true
+		}
+	}
 	body, err := json.Marshal(spec)
 	if err != nil {
 		return err
 	}
 	return Handle("plan", "msapi", []string{projectPath, domain, string(body), operation}, stdout, cwd)
+}
+
+func profileRelationCreateEligible(domain string, spec map[string]any) bool {
+	switch strings.TrimSpace(domain) {
+	case "objects":
+		_, batch := spec["objects"]
+		return !batch
+	case "fields":
+		_, batch := spec["fields"]
+		return !batch
+	case "record-types":
+		_, batch := spec["recordTypes"]
+		return !batch
+	case "applications", "menus", "permissions":
+		return true
+	default:
+		return false
+	}
 }
 
 func handleApplicationCandidatesShortcut(projectPath string, args []string, stdout io.Writer, cwd string) error {
@@ -1472,6 +1495,53 @@ func handleProfileShortcut(action string, projectPath string, args []string, std
 		}
 		path := "/metadata/v1/profiles/" + url.PathEscape(strings.TrimSpace(fmt.Sprint(profile["id"]))) + "/" + action + "?" + values.Encode()
 		return c.getJSON(stdout, path)
+	case "audit":
+		if len(args) != 3 || strings.TrimSpace(args[1]) == "" || strings.TrimSpace(args[2]) == "" {
+			return fmt.Errorf("cloudcc audit profile <projectPath> <id-or-name-or-apiName> <resource-type> <resource-id[,resource-id...]>")
+		}
+		profile, err := c.resolveUniqueProfile(strings.TrimSpace(args[0]))
+		if err != nil {
+			return err
+		}
+		profileID := strings.TrimSpace(fmt.Sprint(profile["id"]))
+		values := url.Values{}
+		values.Set("resourceType", strings.TrimSpace(args[1]))
+		ids, err := profileRelationResourceIDs(args[2])
+		if err != nil {
+			return err
+		}
+		path := "/metadata/v1/profiles/" + url.PathEscape(profileID) + "/relation-audit"
+		if len(ids) == 1 {
+			values.Set("resourceId", ids[0])
+		} else {
+			path += "-report"
+			values.Set("resourceIds", strings.Join(ids, ","))
+		}
+		return c.getJSON(stdout, path+"?"+values.Encode())
+	case "repair":
+		if len(args) != 3 || strings.TrimSpace(args[1]) == "" || strings.TrimSpace(args[2]) == "" {
+			return fmt.Errorf("cloudcc repair profile <projectPath> <id-or-name-or-apiName> <resource-type> <resource-id>")
+		}
+		ids, err := profileRelationResourceIDs(args[2])
+		if err != nil {
+			return err
+		}
+		if len(ids) != 1 {
+			return fmt.Errorf("profile_relation_repair_scope_invalid: repair accepts exactly one resource ID; audit the batch and create explicit plans")
+		}
+		profile, err := c.resolveUniqueProfile(strings.TrimSpace(args[0]))
+		if err != nil {
+			return err
+		}
+		body := map[string]any{
+			"domain": "profiles", "operation": "ensure-relation", "mode": "ensure-relation",
+			"spec": map[string]any{
+				"profileId":    strings.TrimSpace(fmt.Sprint(profile["id"])),
+				"resourceType": strings.TrimSpace(args[1]), "resourceId": ids[0],
+			},
+			"context": defaultContext(),
+		}
+		return c.writeJSON(stdout, http.MethodPost, "/metadata/v1/plans", body)
 	case "delete", "remove":
 		selector, err := profileShortcutValue(args, true)
 		if err != nil {
@@ -1523,6 +1593,24 @@ func handleProfileShortcut(action string, projectPath string, args []string, std
 		}
 		return c.writeJSON(stdout, http.MethodPost, "/metadata/v1/plans", body)
 	}
+}
+
+func profileRelationResourceIDs(value string) ([]string, error) {
+	parts := strings.Split(value, ",")
+	if len(parts) == 0 || len(parts) > 100 {
+		return nil, fmt.Errorf("profile_relation_audit_scope_invalid: provide 1-100 distinct resource IDs")
+	}
+	ids := make([]string, 0, len(parts))
+	seen := map[string]bool{}
+	for _, part := range parts {
+		id := strings.TrimSpace(part)
+		if id == "" || seen[id] {
+			return nil, fmt.Errorf("profile_relation_audit_scope_invalid: provide 1-100 non-empty distinct resource IDs")
+		}
+		seen[id] = true
+		ids = append(ids, id)
+	}
+	return ids, nil
 }
 
 func profileExtendedOperation(operation string) bool {
