@@ -1,6 +1,6 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.23-msapi",
+  "version": "2.3.24-msapi",
   "releaseDate": "2026-12-01",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",
@@ -104,8 +104,8 @@
         "capability": "msapi.profiles.relationCoverage",
         "label": "Profile permission configuration audit, guarded repair and denied-by-default create coverage",
         "introducedInSkillVersion": "2.3.23-msapi",
-        "minimumMetadataServiceVersion": "1.2.29",
-        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.29",
+        "minimumMetadataServiceVersion": "1.2.30",
+        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.30",
         "domains": [
           "profiles",
           "objects",
@@ -121,7 +121,7 @@
           "create",
           "ensure-relation"
         ],
-        "reason": "Provides CLI audit/repair, preserves explicit grants, and creates missing Profile configuration rows with denied defaults without changing setup-service."
+        "reason": "Provides CLI audit/repair, preserves explicit grants, and creates missing Profile configuration rows with denied defaults on historical schemas without changing setup-service."
       },
       {
         "capability": "msapi.marketSeas.canonicalLifecycle",
@@ -2603,7 +2603,7 @@
         },
         "minimumBackendVersion": "1.1.77",
         "extendedMinimumBackendVersion": "1.2.0",
-        "relationCoverageMinimumBackendVersion": "1.2.29",
+        "relationCoverageMinimumBackendVersion": "1.2.30",
         "routes": [
           {
             "provider": "msapi",
