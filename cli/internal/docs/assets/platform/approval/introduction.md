@@ -32,6 +32,7 @@ cloudcc plan msapi approval-processes @approval-process.json
 | `targetObject` / `objectId` | 目标对象 ID |
 | `active` | 是否启用；新建和测试建议先保持 `false` |
 | `conditions` | 进入批准过程的条件 |
+| `conditionWriteMode` | `replace` 时精确替换显式提供的入口/步骤条件；省略时保持兼容写入 |
 | `approvalPageFields` | 审批页面展示字段 |
 | `steps` | 审批步骤数组 |
 | `relatedLists` | 审批页面相关列表 |
@@ -54,3 +55,6 @@ MetadataService 当前会生成下列表的可审计变更计划：
 | `tp_sys_actions_relation` | 动作绑定关系 |
 
 运行时实例表不属于元数据变更范围。
+
+MetadataService 1.2.31+ 的整条删除会先检查审批实例，再固定步骤范围并清理入口条件、步骤条件和步骤布局。
+平台动作关系按平台参考语义保留，不纳入该删除计划。`setup-service` 不参与 MSAPI 写入。

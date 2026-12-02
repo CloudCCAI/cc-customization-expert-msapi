@@ -1,7 +1,7 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.24-msapi",
-  "releaseDate": "2026-12-01",
+  "version": "2.3.25-msapi",
+  "releaseDate": "2026-12-02",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",
   "platformSupport": {
@@ -100,6 +100,24 @@
     "sourceOfTruth": "cc-customization-expert-go/config.json",
     "policy": "When an MSAPI skill capability requires a minimum MetadataService server version, record the capability dependency here and keep generated skill package config.json in sync.",
     "minimumByCapability": [
+      {
+        "capability": "msapi.approvalProcesses.safeConditionLifecycle",
+        "label": "Guarded approval condition replacement and aggregate delete",
+        "introducedInSkillVersion": "2.3.25-msapi",
+        "minimumMetadataServiceVersion": "1.2.31",
+        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.31",
+        "domains": [
+          "approval-processes"
+        ],
+        "operations": [
+          "update",
+          "upsert",
+          "delete",
+          "apply",
+          "rollback"
+        ],
+        "reason": "Requires explicit condition-set replacement, approval-instance and aggregate-drift guards, step-aware condition/layout deletion, semantic readback and rollback without changing setup-service."
+      },
       {
         "capability": "msapi.profiles.relationCoverage",
         "label": "Profile permission configuration audit, guarded repair and denied-by-default create coverage",
@@ -1384,6 +1402,24 @@
       ]
     },
     "minimumByCapability": [
+      {
+        "capability": "msapi.approvalProcesses.safeConditionLifecycle",
+        "label": "Guarded approval condition replacement and aggregate delete",
+        "introducedInSkillVersion": "2.3.25-msapi",
+        "minimumMetadataServiceVersion": "1.2.31",
+        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.31",
+        "domains": [
+          "approval-processes"
+        ],
+        "operations": [
+          "update",
+          "upsert",
+          "delete",
+          "apply",
+          "rollback"
+        ],
+        "reason": "Requires explicit condition-set replacement, approval-instance and aggregate-drift guards, step-aware condition/layout deletion, semantic readback and rollback without changing setup-service."
+      },
       {
         "capability": "msapi.profiles.contract2",
         "label": "Profile Contract 2 page-parity lifecycle",
@@ -3523,6 +3559,7 @@
           "uiapi": "provider-adapter",
           "universal": "provider-selected"
         },
+        "conditionLifecycleMinimumBackendVersion": "1.2.31",
         "routes": [
           {
             "provider": "msapi",
