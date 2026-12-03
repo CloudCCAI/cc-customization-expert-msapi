@@ -1,12 +1,17 @@
 ---
 name: cc-customization-expert-msapi
-version: 2.3.25-msapi
+version: 2.3.26-msapi
 description: "CloudCC CRM/PaaS 实施与开发的 Go 离线技能。Strict MetadataService package: low-code operations require MetadataService."
 ---
 
-# CloudCC CRM 实施专家技能 MSAPI v2.3.25-msapi
+# CloudCC CRM 实施专家技能 MSAPI v2.3.26-msapi
 
-当前技能版本：`2.3.25-msapi`。分发名：`cc-customization-expert-msapi`。
+当前技能版本：`2.3.26-msapi`。分发名：`cc-customization-expert-msapi`。
+
+- 从技能 `2.3.26` 开始，`triggerTime=approval` 的高代码触发器按 main-svc 实际执行链路提供上下文说明：
+  不存在 `context`；可直接使用 `userInfo`、`record_old`、`record_new`、`cclogger` 和继承的 `CCService`
+  方法。`record_new` 中审批键、各操作节点空值差异、执行用户与历史实际处理人的边界，以及参数化
+  `cqlQuerySafe` 查询路径见 `cloudcc doc triggers devguide`。CLI 生成骨架包含同口径注释和最终批准最小示例。
 
 ## Provider 规则
 

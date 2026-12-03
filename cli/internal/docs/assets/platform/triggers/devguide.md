@@ -43,15 +43,189 @@
 
 ## 4. 可直接引用的参数
 
-- `(UserInfo)userInfo`
-- `(Map<String, Object> )record_old`
-- `(Map<String, Object> )record_new`
+最新 cceg 普通触发器包装类继承 `CCService` 并实现 `TriggerFunction2`。SOURCE 区域不存在 `context` 变量，
+可以直接引用下列上下文：
+
+| 名称 | 类型 | 含义与边界 |
+| --- | --- | --- |
+| `userInfo` | `UserInfo` | 本次操作传给触发器的执行身份。审批场景由 main-svc 审批入口的 `UserInfo` 原样传入 |
+| `record_old` | `Map<String,Object>` | 普通数据触发器的旧值 Map；标准审批动作与 `record_new` 收到同一个业务记录 Map，审批通知模板触发路径会传 `null`，不能当作审批前快照 |
+| `record_new` | `Map<String,Object>` | 当前业务记录字段；审批触发器还可能包含下表的审批专用键 |
+| `cclogger` | `DevLogger` | 当前用户上下文日志器；记录关键 ID 和分支，不记录凭据、完整审批意见或其他敏感正文 |
+| 继承方法 | `CCService` 方法 | 可直接调用 `cquery*`、`cqlQuery*`、`pagedQuery` 等；完整签名见 `cloudcc doc classes devguide` |
+
+接口注册器不是额外注入变量。需要调用外部 HTTP 时，应把调用封装在自定义类中，使用已经调试成功且
+状态为 `ACTIVE` 的接口注册器 `apiCode` 创建/调用 `CCRemoteClient`；不得硬编码 URL，也不得把 `apiName`
+当成 `apiCode`。完整契约见 `cloudcc doc apiRegistrar devguide`。
 
 取记录值时，直接使用字段 API 名：
 
 ```java
 record_old.get("name");
 record_new.get("name");
+```
+
+### 4.1 `approval` 触发类型的准确含义
+
+这里的 `approval` 是创建高代码触发器时选择的触发类型（`config.json.triggerTime=approval`）。它不是一个
+名为 `Approval` 的普通对象触发器，也不新增 `context`。审批设计器把这个高代码触发器作为
+`triggeraction` 挂到审批过程或步骤操作上，main-svc 执行该操作时调用触发器。
+
+main-svc 标准审批动作当前调用为：
+
+```java
+approvalTrigger(userInfo, objectId, datalist.get(0), datalist.get(0), triggerIds);
+```
+
+因此在标准审批动作路径中，审批触发器的 `record_old` 和 `record_new` 是同一个 Map 实例。两者都包含
+触发时重新读取的业务记录字段及随后写入的审批键。另一个审批通知模板触发路径明确传入
+`oldRecord=null`、`newRecord=datalist.get(0)`；所以审批触发器必须把 `record_old` 当作可空值，而且任何路径都
+不能把它当作可靠的审批前快照。需要真正的历史业务值时，必须依赖业务审计/历史数据。
+
+### 4.2 `record_new` 中已由 main-svc 写入的审批键
+
+键名区分大小写，尤其是 `approval_Id` 中的大写 `I`。以下值的运行时 Java 类型均按 main-svc 写入值处理；
+当前实现主要是 `String`，但安全代码仍应先判空再 `toString()`，不要直接强制转换并假定非空。
+
+| 键 | 主要类型 | 含义 | 空值/缺失边界 |
+| --- | --- | --- | --- |
+| `approval_Id` | `String` | 审批过程定义 ID，对应 `tp_sys_approval.id` | 过程或步骤能被正常解析时通常存在；异常/兼容分支不可假定 |
+| `approval_instanceId` | `String` | 本次审批运行实例 ID，对应 `tp_sys_approval_instance.id` | 已创建实例的动作通常存在；必须判空 |
+| `approval_stepId` | `String` | 当前或本次动作关联的审批步骤 ID | 初始提交可为首步骤或条件分支步骤；调回为空；过程级动作也可能为空 |
+| `approval_workItemId` | `String` | 当前审批工作项/请求 ID，对应 `tp_sys_approval_request.id` | 手工步骤批准/拒绝通常存在；初始提交、调回、重新分配过程操作等分支会写空字符串 |
+| `approval_comments` | `String` | 本次操作传入的审批意见/备注 | 用户未填写、自动流转或调用方未传时可能为 `null` 或空字符串；不等同于完整审批历史意见 |
+
+main-svc 还会在审批通知准备的特定模板触发路径写入下列键，并以 `record_old=null` 调用触发器：
+
+| 键 | 类型 | 含义 |
+| --- | --- | --- |
+| `approval_emailAddress` | `List<String>` | 本次通知计算出的收件邮箱 |
+| `approval_workItemIds` | `List<String>` | 本次通知关联的工作项 ID 集合 |
+| `approval_userIds` | `List<String>` | 本次通知关联的用户 ID 集合 |
+
+这些键不是审批设计器各操作节点的通用必有参数；只有确认当前触发器用于该通知模板路径时才能使用，并且
+仍要判空。普通审批节点需要待办或审批人信息时应查询运行数据。
+
+### 4.3 `userInfo` 是谁
+
+`userInfo` 是审批操作入口收到的执行身份，main-svc 将其原样传给审批触发器：
+
+- 初始提交：通常是提交操作的当前用户；
+- 普通手工批准/拒绝：通常是点击操作的当前登录用户，也就是常见场景中的审批操作人；
+- 调回/重新分配：是发起调回或重新分配的当前用户；
+- 自动批准、条件跳过、相邻审批人合并等：可能只是推进流程的请求/执行上下文用户，不代表存在一次人工点击。
+
+不能把 `userInfo.getUserId()` 定义成所有场景的“审批历史实际处理人”。批准/拒绝路径允许内部请求用
+`actualApprover` 覆盖写入历史记录的 `actorid`，但传给触发器的仍是原始 `userInfo`；代理、委托、自动流转
+也可能使分配人、原审批人、执行用户和历史处理人不同。业务含义应按下列来源区分：
+
+| 要回答的问题 | 应使用的数据 |
+| --- | --- |
+| 谁执行了当前请求 | `userInfo.getUserId()` |
+| 当前工作项分配给谁 | `tp_sys_approval_request.actorid`，按 `approval_workItemId` 查询 |
+| 历史最终记录谁处理了该动作 | `tp_sys_approval_instance_his.actorid` |
+| 委托/重新分配前的原审批人 | `tp_sys_approval_instance_his.original_actorid` 及相关重新分配字段 |
+| 完整审批意见与各步状态 | `tp_sys_approval_instance_his.comments/step_status`，按实例查询 |
+
+### 4.4 可挂载审批节点与上下文差异
+
+setup-web 当前提供下列 `triggeraction` 挂载位置；main-svc 使用表中的 `triggerType` 查找并执行动作关系。
+
+| 设计器节点 | `triggerType` | `stepId` | `workItemId` | 状态读取与执行用户说明 |
+| --- | --- | --- | --- | --- |
+| 初始提交操作 | `approvalfirstsubmit` | 首步骤、条件分支步骤或空 | 通常为空 | 实例已创建；可能仍为 `pending`，也可能因条件直接进入最终批准/拒绝；`userInfo` 通常是提交人 |
+| 步骤审批前操作 | `approvalstepprevious` | 当前/即将进入步骤 | 通常为空 | 不是一次审批结论；不要把执行用户当作该步骤实际审批人 |
+| 步骤批准操作 | `approvalstepapproved` | 当前步骤 | 手工路径通常有值 | 当前步骤结果已写入；若这是末步，最终批准操作还会另行执行 |
+| 步骤拒绝操作 | `approvalsteprejected` | 当前步骤 | 手工路径通常有值 | 当前步骤结果已写入；若配置最终拒绝，随后还会执行最终拒绝操作 |
+| 最终批准操作 | `approvalapproved` | 可能沿用末步骤，也可能为空 | 可能有值，也可能为空 | 已检查的 main-svc 路径在调用前已把实例置为批准，可按实例查询最终状态；自动路径下 `userInfo` 不等于人工审批人 |
+| 最终拒绝操作 | `approvalrejected` | 可能沿用拒绝步骤，也可能为空 | 可能有值，也可能为空 | 已检查路径在调用前已写拒绝状态；实际处理人仍以历史记录为准 |
+| 调回操作 | `approvalrecalled` | 空字符串 | 空字符串 | 实例已更新为调回；`userInfo` 是调回操作人 |
+| 重新分配操作 | `approvalreassign` | 当前步骤或空 | 当前过程操作常写空 | `userInfo` 是重新分配操作人；新的工作项分配人需查询 request |
+| 加签操作 | `insertapproval` | 加签关联步骤或空 | 常写空 | 仅在租户/设计器提供该动作时出现 |
+| 加签批准操作 | `insertapprovalapproved` | 关联步骤 | 依执行分支而定 | 仍需用历史表确认实际处理人 |
+| 加签拒绝操作 | `insertapprovalreject` | 关联步骤 | 手工路径通常有值 | 仍需用历史表确认实际处理人 |
+
+同一次用户操作可能先后触发多个节点，例如“末步骤批准操作”之后再触发“最终批准操作”。所以外部推送、
+下游单据创建等副作用必须按 `approval_instanceId + 业务动作` 做幂等，不能只按业务记录 ID 去重。
+
+### 4.5 未注入数据的参数化查询
+
+完整的 `cquery*`、`cqlQuery*` 说明位于 `cloudcc doc classes devguide`。审批运行表不是普通业务对象，
+不使用业务对象的 `is_deleted` 过滤约定。下面只给审批场景所需的参数化查询；禁止拼接上下文 ID。
+
+查询实例与最终状态：
+
+```java
+Object instanceValue = record_new.get("approval_instanceId");
+if (instanceValue != null && instanceValue.toString().trim().length() > 0) {
+    Map<String, Object> params = new HashMap<String, Object>();
+    params.put("instanceId", instanceValue.toString());
+    List<Map> instances = cqlQuerySafe(
+        "SELECT id, approval_id, target_object_id, status, createdate " +
+        "FROM tp_sys_approval_instance WHERE id = #bind($instanceId)",
+        params
+    );
+}
+```
+
+查询当前工作项的分配审批人：
+
+```java
+Object workItemValue = record_new.get("approval_workItemId");
+if (workItemValue != null && workItemValue.toString().trim().length() > 0) {
+    Map<String, Object> params = new HashMap<String, Object>();
+    params.put("workItemId", workItemValue.toString());
+    List<Map> requests = cqlQuerySafe(
+        "SELECT id, process_instance_id, stepid, actorid, original_actorid, target_object_id " +
+        "FROM tp_sys_approval_request WHERE id = #bind($workItemId)",
+        params
+    );
+}
+```
+
+查询实例的审批历史、实际处理人和意见：
+
+```java
+Object instanceValue = record_new.get("approval_instanceId");
+if (instanceValue != null && instanceValue.toString().trim().length() > 0) {
+    Map<String, Object> params = new HashMap<String, Object>();
+    params.put("instanceId", instanceValue.toString());
+    List<Map> history = cqlQuerySafe(
+        "SELECT id, process_instance_id, stepid, workitemid, step_status, actorid, " +
+        "original_actorid, comments, createdate, lastmodifydate " +
+        "FROM tp_sys_approval_instance_his " +
+        "WHERE process_instance_id = #bind($instanceId) ORDER BY createdate ASC",
+        params
+    );
+}
+```
+
+历史表的 `stepid` 在自动条件分支中可能带 `^` 后缀，不能始终直接等同于审批定义步骤 ID。需要关联
+`tp_sys_approval_step` 时应先按目标环境现有数据验证其规范化规则。审批运行表和字段属于平台内部契约，
+升级或私有部署存在差异时，必须先在目标环境做只读编译/查询验证，查询失败不得用空结果冒充“没有审批数据”。
+
+### 4.6 最终批准操作的最小写法
+
+下面的触发器应只挂在“最终批准操作”。示例读取实例 ID 并核对最终状态；实际副作用应下沉到自定义类，
+并按实例 ID 做幂等。
+
+```java
+Object instanceValue = record_new.get("approval_instanceId");
+if (instanceValue == null || instanceValue.toString().trim().length() == 0) {
+    throw new IllegalStateException("final approval trigger missing approval_instanceId");
+}
+
+Map<String, Object> params = new HashMap<String, Object>();
+params.put("instanceId", instanceValue.toString());
+List<Map> rows = cqlQuerySafe(
+    "SELECT id, status FROM tp_sys_approval_instance WHERE id = #bind($instanceId)",
+    params
+);
+if (rows == null || rows.size() != 1) {
+    throw new IllegalStateException("approval instance not found or ambiguous");
+}
+cclogger.devLogInfo("final approval instance=" + instanceValue + ", status=" + rows.get(0).get("status"));
+// TODO: 调用自定义类执行幂等的最终批准业务逻辑。
 ```
 
 ## 5. 保存前提示

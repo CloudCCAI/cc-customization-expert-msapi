@@ -1,4 +1,8 @@
-# cc-customization-expert-msapi v2.3.25-msapi
+# cc-customization-expert-msapi v2.3.26-msapi
+
+审批类型高代码触发器现在有明确的 main-svc 上下文契约：`userInfo`、`record_old`、`record_new`、
+`cclogger`、继承的 `CCService` 查询能力、审批专用键、各挂载节点差异，以及查询实例、工作项、历史实际
+处理人和意见的参数化 `cqlQuerySafe` 示例。CLI 新建触发器骨架也带有最终批准注释式最小示例。
 
 系统日志查询使用一级 `systemLog` Domain：`cloudcc get systemLog <projectPath> <info|error> [encodedBodyJson|@file]` 直连 devconsole-svc，只读、仅限当前组织、最近 7 天，横向版失败关闭。详见 `cloudcc doc platform/systemLog devguide`。
 

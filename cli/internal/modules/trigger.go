@@ -23,6 +23,29 @@ const (
 	triggerDeleteEndpoint   = "/api/triggerSetup/deleteTrigger"
 )
 
+const approvalTriggerScaffoldGuide = `        // approval trigger guide (only when config.json triggerTime is "approval"):
+        // - Direct context: userInfo, record_old, record_new, cclogger; this CCTrigger also inherits CCService APIs.
+        // - Standard approval actions pass the same Map as record_old/new; a notification-template path passes old as null.
+        //   Therefore record_old is nullable and is never a reliable before snapshot for approval triggers.
+        // - Case-sensitive record_new keys: approval_Id, approval_instanceId, approval_stepId,
+        //   approval_workItemId and approval_comments. A key may be absent, null or empty on some approval actions.
+        // - userInfo is the operation execution identity. It is usually the clicking user for manual approval,
+        //   but is not a universal contract for the actor recorded in approval history.
+        // - Query non-injected instance/history/actor data with parameterized cqlQuerySafe; never concatenate IDs.
+        // - External HTTP calls must use an ACTIVE API Registrar apiCode through CCRemoteClient in a custom class.
+        // Final-approval minimal example (mount this trigger only under "final approval"):
+        // Object instanceIdValue = record_new.get("approval_instanceId");
+        // if (instanceIdValue != null && instanceIdValue.toString().trim().length() > 0) {
+        //     java.util.Map params = new java.util.HashMap();
+        //     params.put("instanceId", instanceIdValue.toString());
+        //     java.util.List rows = cqlQuerySafe(
+        //         "SELECT id, approval_id, target_object_id, status FROM tp_sys_approval_instance " +
+        //         "WHERE id = #bind($instanceId)", params);
+        //     cclogger.devLogInfo("final approval instance=" + instanceIdValue +
+        //         ", rows=" + (rows == null ? 0 : rows.size()));
+        // }
+`
+
 func triggerList(args []string, stdout io.Writer, cwd string) error {
 	if handled, err := horizontalCodeRemote("get", "trigger", args, stdout, cwd); handled || err != nil {
 		return err
@@ -490,7 +513,7 @@ func createTriggerResource(args []string, stderr io.Writer, cwd string) error {
 		objectAPIName = filepath.Base(objectPath)
 		packageName = "triggers." + strings.ToLower(objectAPIName) + "." + name
 	}
-	source := fmt.Sprintf("package %s;\n\nimport com.cloudcc.core.*;\n\npublic class %s extends CCTrigger {\n    private final DevLogger cclogger;\n\n    public %s() {\n        super(userInfo);\n        this.cclogger = new DevLogger(userInfo);\n        // @SOURCE_CONTENT_START\n        cclogger.devLogInfo(\"%s trigger start\");\n        // TODO: implement trigger logic\n        // @SOURCE_CONTENT_END\n    }\n}\n", packageName, name, name, name)
+	source := fmt.Sprintf("package %s;\n\nimport com.cloudcc.core.*;\n\npublic class %s extends CCTrigger {\n    private final DevLogger cclogger;\n\n    public %s() {\n        super(userInfo);\n        this.cclogger = new DevLogger(userInfo);\n        // @SOURCE_CONTENT_START\n        cclogger.devLogInfo(\"%s trigger start\");\n%s        // TODO: implement trigger logic\n        // @SOURCE_CONTENT_END\n    }\n}\n", packageName, name, name, name, approvalTriggerScaffoldGuide)
 	if err := os.WriteFile(filepath.Join(target, name+".java"), []byte(source), 0o644); err != nil {
 		return err
 	}

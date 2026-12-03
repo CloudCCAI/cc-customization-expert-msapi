@@ -753,11 +753,21 @@ List<CCObject> cqlQuery(String objectApiName, String cql)
 // 多对象联查，返回 Map 列表
 List<Map> cqlQuery(String cql)
 
+// 参数绑定安全版本；params 的键对应 CQL 中的 #bind($key)
+List<CCObject> cqlQuerySafe(String objectApiName, String cql, Map<String, Object> params)
+List<Map> cqlQuerySafe(String cql, Map<String, Object> params)
+
 // 抛出异常版本（需要精确错误信息时）
 List<CCObject> cqlQueryThrowException(String objectApiName, String cql)
 
 // 含日志级别控制
 List<CCObject> cqlQueryWithLogInfo(String objectApiName, String cql, String logLevel)
+List<CCObject> cqlQueryWithLogInfoSafe(
+    String objectApiName,
+    String cql,
+    String logLevel,
+    Map<String, Object> params
+)
 ```
 
 **入参说明**
@@ -766,6 +776,7 @@ List<CCObject> cqlQueryWithLogInfo(String objectApiName, String cql, String logL
 |--------|------|------|------|
 | `objectApiName` | String | 是（联查时不需要） | 主对象 API 名称，多对象联查时传逗号分隔的对象名，如 `"Account,Contact"` |
 | `cql` | String | 是 | CQL 查询语句，语法参考 SQL SELECT，字段名使用对象字段 API 名。平台业务数据删除默认是逻辑删除，AI 生成业务查询时必须默认为每个业务对象拼接逻辑删除过滤，常见字段为 `is_deleted = '0'`；联查时按对象别名拼接，如 `a.is_deleted = '0'`、`c.is_deleted = '0'`。若目标对象实际字段为 `is_delete` 或其他名称，必须按实际字段拼接。只有用户明确要求查询回收站/已删除数据、删除审计或删除状态对比时，才允许不加该条件 |
+| `params` | Map<String,Object> | `*Safe` 方法必填 | 参数键对应 CQL 中的 `#bind($key)`；值由平台绑定，不要给占位符手工加引号，也不要拼接用户输入或上下文 ID |
 | `logLevel` | String | 否 | 日志级别，`"DEBUG"`、`"INFO"`、`"ERROR"` |
 
 **返回值**
@@ -776,6 +787,9 @@ List<CCObject> cqlQueryWithLogInfo(String objectApiName, String cql, String logL
 > 注意：CQL 语句会经过合法性校验，禁止 DDL 操作（DROP、CREATE、ALTER 等），违反则返回 `null` 或抛出异常。
 
 > 注意：`cqlQuery` 不要假设平台会自动排除逻辑删除数据。生成自定义类、触发器或定时类中的业务 CQL 时，默认必须把平台逻辑删除条件写入每个业务对象的 `WHERE` 条件，常见写法是 `is_deleted = '0'`；如果目标对象使用别名或不同逻辑删除字段名，例如 `is_delete`，必须按实际字段和别名补齐。
+
+> 注意：只要查询条件包含用户输入、记录 ID、审批上下文 ID 或其他运行时值，优先使用 `cqlQuerySafe`。
+> `Safe` 表示参数绑定安全，不会自动补业务权限、逻辑删除条件或租户业务规则。
 
 **示例**
 
@@ -793,6 +807,16 @@ List<Map> list2 = ccService.cqlQuery(
     "FROM Account a, Contact c " +
     "WHERE a.is_deleted = '0' AND c.is_deleted = '0' " +
     "AND a.id = c.accountid__c AND a.status__c = '启用'"
+);
+
+// 参数化查询：#bind($accountId) 不加字符串引号
+Map<String, Object> params = new HashMap<String, Object>();
+params.put("accountId", accountId);
+List<CCObject> safeList = ccService.cqlQuerySafe(
+    "Account",
+    "SELECT id, name__c FROM Account " +
+    "WHERE is_deleted = '0' AND id = #bind($accountId)",
+    params
 );
 
 // 需要抛出异常时使用

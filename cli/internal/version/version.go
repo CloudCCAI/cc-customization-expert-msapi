@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.25"
+const Version = "2.3.26"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -48,6 +48,7 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		}
 		return domaincatalog.WriteDetailWithFormat(stdout, args[0], format)
 	case "changelog":
+		fmt.Fprintln(stderr, "- approval high-code triggers now document the main-svc execution contract: direct userInfo/record maps/cclogger, inherited CCService queries, case-sensitive approval keys and per-node nullability, execution-user versus history-actor semantics, safe runtime-table query recipes, and an approval-aware generated scaffold. Run cloudcc doc triggers devguide.")
 		fmt.Fprintln(stderr, "- Approval conditions now support explicit conditionWriteMode=replace with preserve-on-omission and clear-on-empty semantics. Whole-process delete removes root/step conditions and step layouts, rejects approval instances, rechecks aggregate drift at apply, verifies readback, and preserves platform action relations. Requires MetadataService 1.2.31; setup-service is unchanged. Run cloudcc doc approval devguide.")
 		fmt.Fprintln(stderr, "- Profile repair now supports historical relation tables without business-key unique indexes. Apply still locks the profile/resource scope, rechecks the plan, verifies one exact relation after writing, and rolls back ambiguous outcomes. Requires MetadataService 1.2.30; setup-service and dataIndex are unchanged.")
 		fmt.Fprintln(stderr, "- Profile permission configuration coverage now has first-class audit and repair commands. cloudcc audit profile reads one or 1-100 exact resources; cloudcc repair profile creates one guarded ensure-relation plan. Relation-bearing CLI creates default completeProfileRelations=true, explicit permissions are preserved, and missing rows use denied defaults. Requires MetadataService 1.2.29. Run cloudcc doc profile devguide.")
