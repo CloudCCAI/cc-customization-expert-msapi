@@ -2444,7 +2444,7 @@ func (c *client) requireSpecialFieldOptions(operation string) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("MetadataService does not advertise fields %s. Special field options require MetadataService 1.2.21+", operation)
+	return fmt.Errorf("MetadataService does not advertise fields %s. Special field options require MetadataService 1.2.33+", operation)
 }
 
 func (c *client) writeJSON(stdout io.Writer, method string, path string, body any) error {
