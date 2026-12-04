@@ -1,6 +1,6 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.27-msapi",
+  "version": "2.3.28-msapi",
   "releaseDate": "2026-12-04",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",

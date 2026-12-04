@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.27"
+const Version = "2.3.28"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -48,6 +48,7 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		}
 		return domaincatalog.WriteDetailWithFormat(stdout, args[0], format)
 	case "changelog":
+		fmt.Fprintln(stderr, "- Release storage is now bounded: standalone UIAPI distribution is retired, MSAPI and Universal retain only the newest two archive versions, and six-platform binaries are rebuilt into each package without being copied back into the source repository. UIAPI execution remains available through Universal.")
 		fmt.Fprintln(stderr, "- Permission-set Contract 2 adds typed capabilities/settings/candidates and authoritative replacement for applications, custom pages, page/script tabs, object and field permissions, system permissions, and encrypted-field visibility. Semantic business keys reuse Setup-created rows, duplicates and drift fail closed, shared field columns are preserved, and non-CRM assignment uses the setup-service licence gateway. Requires MetadataService 1.2.32. Run cloudcc doc permission devguide.")
 		fmt.Fprintln(stderr, "- approval high-code triggers now document the main-svc execution contract: direct userInfo/record maps/cclogger, inherited CCService queries, case-sensitive approval keys and per-node nullability, execution-user versus history-actor semantics, safe runtime-table query recipes, and an approval-aware generated scaffold. Run cloudcc doc triggers devguide.")
 		fmt.Fprintln(stderr, "- Approval conditions now support explicit conditionWriteMode=replace with preserve-on-omission and clear-on-empty semantics. Whole-process delete removes root/step conditions and step layouts, rejects approval instances, rechecks aggregate drift at apply, verifies readback, and preserves platform action relations. Requires MetadataService 1.2.31; setup-service is unchanged. Run cloudcc doc approval devguide.")
