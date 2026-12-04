@@ -4,6 +4,10 @@ Permission 模块用于管理 CloudCC 权限集的分配功能，包括查看权
 
 在项目实施中，权限集属于 MSAPI `permissions` domain：权限集定义、对象权限、字段权限、系统权限和用户分配都应优先通过 MetadataService `plan/apply/changes/rollback` 编排；旧 `get/add/remove` 命令继续用于查询和兼容性操作。
 
+MetadataService `1.2.32+` 的 Contract 2 增加分区级 `capabilities/settings/candidates`，并以显式完整集合替换应用、
+自定义页面、页面/脚本菜单、对象权限、系统权限和加密字段可见性。业务键重复、候选越界、计划后漂移和读回不一致均
+失败关闭；非 CRM 许可证授权由 setup-service 权威校验，不允许本地 SQL 绕过。
+
 ## 功能介绍
 
 - **查看权限集列表**: 获取系统中的所有权限集
@@ -18,10 +22,10 @@ Permission 模块用于管理 CloudCC 权限集的分配功能，包括查看权
 ### MSAPI 计划
 
 ```bash
-cloudcc plan msapi permissions @permission-set.json
-cloudcc apply msapi <planId>
-cloudcc changes msapi <operationId>
-cloudcc rollback-plan msapi <operationId>
+cloudcc plan msapi <projectPath> permissions @permission-set.json <operation>
+cloudcc apply msapi <projectPath> <planId>
+cloudcc changes msapi <projectPath> <operationId>
+cloudcc rollback-plan msapi <projectPath> <operationId>
 ```
 
 ### 获取权限集列表

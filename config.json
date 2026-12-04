@@ -1,7 +1,7 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.26-msapi",
-  "releaseDate": "2026-12-03",
+  "version": "2.3.27-msapi",
+  "releaseDate": "2026-12-04",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",
   "platformSupport": {
@@ -100,6 +100,30 @@
     "sourceOfTruth": "cc-customization-expert-go/config.json",
     "policy": "When an MSAPI skill capability requires a minimum MetadataService server version, record the capability dependency here and keep generated skill package config.json in sync.",
     "minimumByCapability": [
+      {
+        "capability": "msapi.permissionSets.contract2",
+        "label": "Permission-set section discovery and authoritative replacement",
+        "introducedInSkillVersion": "2.3.27-msapi",
+        "minimumMetadataServiceVersion": "1.2.32",
+        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.32",
+        "domains": [
+          "permissions"
+        ],
+        "operations": [
+          "capabilities",
+          "settings",
+          "candidates",
+          "replace-applications",
+          "replace-custom-pages",
+          "replace-custom-page-tabs",
+          "replace-object-permissions",
+          "replace-system-permissions",
+          "replace-encrypted-field-visibility",
+          "assign",
+          "remove"
+        ],
+        "reason": "Requires semantic business-key reuse, duplicate rejection, candidate boundaries, apply-time drift locking, shared field-row merge rules, exact readback, and setup-service licence-governed assignment."
+      },
       {
         "capability": "msapi.approvalProcesses.safeConditionLifecycle",
         "label": "Guarded approval condition replacement and aggregate delete",
@@ -2711,32 +2735,71 @@
           "uiapi": "provider-adapter",
           "universal": "provider-selected"
         },
+        "permissionSetContract2MinimumBackendVersion": "1.2.32",
         "routes": [
           {
             "provider": "msapi",
             "backend": "metadata-service",
             "transport": "msapi",
-            "availability": "enabled"
+            "availability": "enabled",
+            "actions": [
+              "get",
+              "detail",
+              "capabilities",
+              "settings",
+              "candidates",
+              "create",
+              "update",
+              "delete",
+              "replace-applications",
+              "replace-custom-pages",
+              "replace-custom-page-tabs",
+              "replace-object-permissions",
+              "replace-system-permissions",
+              "replace-encrypted-field-visibility",
+              "assign",
+              "remove"
+            ]
           },
           {
             "provider": "uiapi",
             "backend": "setup-svc",
             "transport": "uiapi",
-            "availability": "provider-adapter"
+            "availability": "provider-adapter",
+            "actions": [
+              "get",
+              "detail",
+              "create",
+              "update",
+              "delete",
+              "assign",
+              "remove"
+            ],
+            "reason": "Permission-set Contract 2 replacement and typed discovery require MetadataService 1.2.32; UIAPI retains its legacy page adapters."
           }
         ],
         "actions": [
           "get",
           "detail",
+          "capabilities",
+          "settings",
+          "candidates",
           "create",
           "update",
           "delete",
+          "replace-applications",
+          "replace-custom-pages",
+          "replace-custom-page-tabs",
+          "replace-object-permissions",
+          "replace-system-permissions",
+          "replace-encrypted-field-visibility",
           "assign",
           "remove"
         ],
         "commands": [
           "cloudcc get permission <projectPath> [selector]",
           "cloudcc create permission <projectPath> <spec>",
+          "cloudcc plan msapi <projectPath> permissions @spec.json <operation>",
           "cloudcc assign permission <projectPath> <spec>"
         ],
         "documentation": {

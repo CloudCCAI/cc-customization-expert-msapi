@@ -77,18 +77,19 @@ type Documentation struct {
 }
 
 type Resource struct {
-	Name                  string        `json:"name"`
-	Label                 string        `json:"label"`
-	Kind                  string        `json:"kind"`
-	Parent                string        `json:"parent"`
-	Category              string        `json:"category"`
-	Aliases               []string      `json:"aliases,omitempty"`
-	Availability          Availability  `json:"availability"`
-	MinimumBackendVersion string        `json:"minimumBackendVersion,omitempty"`
-	Routes                []Route       `json:"routes"`
-	Actions               []string      `json:"actions"`
-	Commands              []string      `json:"commands"`
-	Documentation         Documentation `json:"documentation"`
+	Name                                        string        `json:"name"`
+	Label                                       string        `json:"label"`
+	Kind                                        string        `json:"kind"`
+	Parent                                      string        `json:"parent"`
+	Category                                    string        `json:"category"`
+	Aliases                                     []string      `json:"aliases,omitempty"`
+	Availability                                Availability  `json:"availability"`
+	MinimumBackendVersion                       string        `json:"minimumBackendVersion,omitempty"`
+	PermissionSetContract2MinimumBackendVersion string        `json:"permissionSetContract2MinimumBackendVersion,omitempty"`
+	Routes                                      []Route       `json:"routes"`
+	Actions                                     []string      `json:"actions"`
+	Commands                                    []string      `json:"commands"`
+	Documentation                               Documentation `json:"documentation"`
 }
 
 type ResourceSummary struct {

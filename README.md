@@ -1,4 +1,4 @@
-# cc-customization-expert-msapi v2.3.26-msapi
+# cc-customization-expert-msapi v2.3.27-msapi
 
 审批类型高代码触发器现在有明确的 main-svc 上下文契约：`userInfo`、`record_old`、`record_new`、
 `cclogger`、继承的 `CCService` 查询能力、审批专用键、各挂载节点差异，以及查询实例、工作项、历史实际

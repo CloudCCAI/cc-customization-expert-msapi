@@ -15,38 +15,64 @@
 
 项目实施时，权限集应作为 `permissions` domain 纳入 MetadataService。该域可同时编排 profile 系统权限分配，以及 permission set 的定义、对象权限、字段权限和用户分配。
 
-```bash
-cloudcc plan msapi permissions @permission-set.json
-cloudcc apply msapi <planId>
-cloudcc changes msapi <operationId>
-cloudcc rollback-plan msapi <operationId>
+MetadataService `1.2.32+` 提供权限集 Contract 2。写入前先读取：
+这三个 `capabilities/settings/candidates` 读取面共同定义候选边界和当前状态；计划后的任何分区漂移都会在 apply 时拒绝。
+
+```text
+GET /metadata/v1/permission-sets/{id}/capabilities
+GET /metadata/v1/permission-sets/{id}/settings?section={section}&object={selector}
+GET /metadata/v1/permission-sets/{id}/candidates?section={section}&object={selector}
 ```
 
-权限集规格示例：
+可替换分区为 `applications`、`custom-pages`、`custom-page-tabs`、`object-permissions`、
+`system-permissions` 和 `encrypted-field-visibility`；`assignments` 用于授权读回。对应计划操作为
+`replace-applications`、`replace-custom-pages`、`replace-custom-page-tabs`、
+`replace-object-permissions`、`replace-system-permissions`、
+`replace-encrypted-field-visibility`、`assign` 与 `remove`。
+
+```bash
+cloudcc plan msapi <projectPath> permissions @permission-set.json <operation>
+cloudcc apply msapi <projectPath> <planId>
+cloudcc changes msapi <projectPath> <operationId>
+cloudcc rollback-plan msapi <projectPath> <operationId>
+```
+
+Contract 2 应用替换示例：
 
 ```json
 {
+  "permissionSetContractVersion": 2,
   "permissionSetId": "ps_sales_export",
-  "name": "销售导出权限集",
-  "description": "销售导出补充权限",
-  "userIds": ["user_001", "user_002"],
-  "objectPermissions": [
+  "items": [
     {
-      "category": "object",
-      "objectId": "account",
-      "objectOperateType": "1,1,0,0,0,0"
-    }
-  ],
-  "fieldPermissions": [
-    {
-      "objectId": "account",
-      "fieldId": "field_cost",
-      "visible": true,
-      "readonly": true
+      "relationId": "app_sales",
+      "isenable": "1"
     }
   ]
 }
 ```
+
+```bash
+cloudcc plan msapi . permissions @permission-set.json replace-applications
+```
+
+`items` 必须显式存在：省略会拒绝，`[]` 表示清空当前操作拥有的范围。对象权限和加密字段可见性还必须提供
+`object`。服务端按语义业务键复用 Setup 创建的随机 ID 行，遇到历史重复行会拒绝而不会自动清理；计划在 apply
+时锁定权限集并重查分区指纹，写后按语义读回。普通字段权限与 `encryptVisible` 共用物理行，但各自替换不会覆盖
+对方字段。
+
+`custom-page-tabs` 的每个条目必须提供 `tabState`；服务端只替换 page/script 页签并保留对象页签，新增行按 Setup
+语义写入 `isenable=1`。`object-permissions` 中 object 条目必须提供 `objOperationType`，tab 条目必须提供
+`tabState`；recordtype 条目省略 `isenable` 时按 Setup 语义写入 `1`。布尔输入只接受 `true/false/1/0`，非法文本
+不会被静默解释为关闭权限。
+
+应用权限与 Profile 的默认应用不是同一语义：权限集不校验 `appState`，也不要求恰好一个默认应用。清空或移除
+应用时沿用 Setup 行为，将已有业务键行的 `isenable` 更新为 `0`，而不是删除该关系行。
+
+CRM 许可证的用户授权在租户关系库内事务执行；非 CRM 许可证必须通过 setup-service
+`addUsersetup`/`deleteUsersetup`，由平台执行许可证有效性、容量和占用计数校验。网关不可用时会失败关闭，禁止降级为
+直接写 `tp_sys_permsets_assign`。非 CRM 的 assignments settings、候选选中态、计划漂移检查和写后读回也使用同一
+权威网关，不读取本地关系表冒充远端状态。
 
 执行前应按 profile、role、sharingRule 的整体权限矩阵复核，避免权限集替代基础简档或绕过数据权限设计。
 
