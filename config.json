@@ -1,7 +1,7 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.29-msapi",
-  "releaseDate": "2026-12-04",
+  "version": "2.3.30-msapi",
+  "releaseDate": "2026-12-07",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",
   "platformSupport": {
@@ -424,9 +424,9 @@
       {
         "capability": "msapi.fields.specialOptions",
         "label": "Opportunity Stage special options",
-        "introducedInSkillVersion": "2.3.29-msapi",
-        "minimumMetadataServiceVersion": "1.2.33",
-        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.33",
+        "introducedInSkillVersion": "2.3.30-msapi",
+        "minimumMetadataServiceVersion": "1.2.34",
+        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.34",
         "domains": [
           "fields"
         ],
@@ -434,7 +434,7 @@
           "special-option-detail",
           "patch-special-options"
         ],
-        "reason": "Requires canonical Stage/Probability identity with legacy standard-marker compatibility, field-specific diagnostics, a stage-specific option revision, forecast candidates, and transactional readback."
+        "reason": "Requires canonical Stage/Probability identity with system-marker s and legacy false-like standard-marker compatibility, field-specific diagnostics, a stage-specific option revision, forecast candidates, and transactional readback."
       },
       {
         "capability": "msapi.fields.optionLifecycle",

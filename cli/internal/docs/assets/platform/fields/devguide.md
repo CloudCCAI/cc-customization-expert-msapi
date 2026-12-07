@@ -93,7 +93,7 @@ cloudcc detail fields . ffe2026079FD547mcK20
 
 ### 业务机会阶段
 
-MetadataService 1.2.33+ 提供独立的特殊选项入口。新增不是单条命令直写，而是“预读取 → 生成计划 → 执行
+MetadataService 1.2.34+ 提供独立的特殊选项入口，并兼容标准系统字段的 `ISCUSTOM=s` 标记。新增不是单条命令直写，而是“预读取 → 生成计划 → 执行
 计划”三步：`detail --special-options` 只读返回阶段、候选预测类别和 `optionRevision`，随后
 `patch-special-options` 生成新增计划，最后显式 apply。
 
