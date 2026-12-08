@@ -29,8 +29,11 @@
 ```bash
 cloudcc create pagecomponent <name>
 cloudcc create plugin <name>   # 兼容别名，推荐继续使用 pagecomponent
+cloudcc init pagecomponent-build [projectPath] [--install]
+cloudcc doctor pagecomponent-build [projectPath] [name]
+cloudcc build pagecomponent <name> [projectPath] [--bootstrap]
 cloudcc package pagecomponent <name> [projectPath] --dry-run
-cloudcc publish pagecomponent <name>
+cloudcc publish pagecomponent <name> [projectPath] [--build|--bootstrap]
 cloudcc bind pagecomponent <projectPath> <pageApi> <componentIdOrName> [--embedded true|false] [--workspace-url <url>] [--dry-run]
 cloudcc get pagecomponent [projectPath]
 cloudcc detail pagecomponent <pageComponentName> [pageComponentId] [projectPath]
@@ -55,8 +58,10 @@ cloudcc doc platform/pagecomponent <introduction|devguide>
 | 命令      | 作用                                                                              |
 | --------- | --------------------------------------------------------------------------------- |
 | `create`  | 在 `frontend/pagecomponents/<name>/` 生成入口 `.vue`、`components/`、`config.json` 等模板         |
+| `init/doctor pagecomponent-build` | 补齐并检查不覆盖已有文件的锁定 Vue 2 构建工作区；`--install` 显式执行 `npm ci` |
+| `build`   | 使用项目本地 Vue CLI 构建 UMD；根入口优先并兼容历史 `plugins/` 入口 |
 | `package` | 预览本次发布会采集的安全文件清单和 UMD bundle 路径，不调用远端接口 |
-| `publish` | 上传已存在的 UMD bundle；首次成功且接口返回 `id` 时可写回 `config.json` |
+| `publish` | 上传已有 UMD；`--build` 先构建，`--bootstrap` 初始化、安装、构建后再发布 |
 | `bind`    | 将已有 customPage 的 `pageContent.comId` 和 `compList` 绑定到目标 pagecomponent，支持 `--dry-run` 只预览不保存 |
 | `get`     | 拉取云端组件列表，标准输出为 JSON                                                 |
 | `detail`  | 按目录名读本地；或按 `pageComponentId` 读云端（不传 `pageComponentName` 时）                    |
@@ -75,18 +80,22 @@ cloudcc create pagecomponent cc-demo
 # 历史兼容别名，同样会生成 frontend/pagecomponents/test-comment/
 cloudcc create plugin TestComment
 
-# 3) 外部构建产出 UMD bundle 后发布（勿跳过 CLI 发布流程）
+# 3) 初始化一次构建工作区并生成 UMD
+cloudcc init pagecomponent-build . --install
+cloudcc build pagecomponent cc-demo .
+
+# 4) 预览并发布（勿跳过 CLI 发布流程）
 cloudcc package pagecomponent cc-demo . --dry-run
 cloudcc publish pagecomponent cc-demo
 
-# 4) 若已有 customPage 引用旧组件 id，发布后显式绑定
+# 5) 若已有 customPage 引用旧组件 id，发布后显式绑定
 cloudcc bind pagecomponent . customer_interaction_workbench component-cc-demo --embedded true --dry-run
 
-# 5) 与云端对齐或迁移机器时拉取
+# 6) 与云端对齐或迁移机器时拉取
 cloudcc pull pagecomponent cc-demo
 # 或已知云端 ID：cloudcc pull pagecomponent <id> .
 
-# 6) 不再使用时删除云端组件
+# 7) 不再使用时删除云端组件
 cloudcc delete pagecomponent cc-demo
 ```
 
@@ -124,7 +133,10 @@ cloudcc delete pagecomponent cc-demo
 cloudcc publish pagecomponent <与目录名一致的 name>
 ```
 
-CLI 不会在 Go 技能内执行 Node/npm 构建；它会读取已存在的 UMD bundle 并上传。默认读取
+CLI 默认读取已存在的 UMD bundle 并上传；加 `--build` 会先使用已初始化的本地 Vue 2 工作区构建，
+加 `--bootstrap` 会先补齐缺失构建文件、显式执行 `npm ci`，再构建和发布。初始化不覆盖已有文件。
+入口优先读取 `frontend/pagecomponents/<name>/<name>.vue`，不存在时兼容
+`frontend/pagecomponents/<name>/plugins/<name>/<name>.vue`。默认 bundle 路径为
 `frontend/build/<component>.umd.min.js` 或 `frontend/build/<component>.umd.js`；也可在组件
 `config.json` 中设置 `bundlePath`、`prebuiltBundlePath`、`prebuiltBundle` 或 `jsBundlePath`
 指向预构建文件。首次成功且接口返回 `id` 时可能写回
@@ -925,21 +937,36 @@ cloudcc create pagecomponent <name>
 - 创建 `frontend/pagecomponents/<name>/` 目录、入口 `<name>.vue`、`components/` 与 `config.json`
   模板。
 
-### 14.2 publish
+### 14.2 build workspace 与 build
 
 ```bash
-cloudcc publish pagecomponent <name>
+cloudcc init pagecomponent-build [projectPath] [--install]
+cloudcc doctor pagecomponent-build [projectPath] [name]
+cloudcc build pagecomponent <name> [projectPath] [--bootstrap]
+```
+
+- `init` 只创建缺失的 `frontend/package.json`、`package-lock.json`、`vue.config.js` 和
+  `babel.config.js`；已有文件原样保留。
+- `--install` 才执行锁文件驱动的 `npm ci`。
+- `build` 使用项目本地 `node_modules/.bin/vue-cli-service`，不使用隐式在线 `npx` 安装。
+- 根目录新入口优先；不存在时自动回退到历史 `plugins/<name>/<name>.vue`。
+
+### 14.3 publish
+
+```bash
+cloudcc publish pagecomponent <name> [projectPath] [--build|--bootstrap]
 ```
 
 - 读取已存在的 UMD bundle 并上传到云端；默认查找 `frontend/build/<component>.umd.min.js`
   和 `frontend/build/<component>.umd.js`。
 - 如 bundle 位于其他路径，在 `frontend/pagecomponents/<name>/config.json` 中设置
   `bundlePath`、`prebuiltBundlePath`、`prebuiltBundle` 或 `jsBundlePath`。
-- Go CLI 不调用 Node/npm；前端构建必须在 Go 技能运行前完成。
+- 不带参数时继续上传现有 bundle；`--build` 先构建；`--bootstrap` 补齐构建文件、安装锁定依赖、构建再发布。
+- 已有组件入口使用动态 `data()` 导致离线解析失败时，CLI 读取并保留线上 `vueData`，不以空默认值覆盖。
 - 首次发布成功且响应包含 `id` 时，会写回 `frontend/pagecomponents/<name>/config.json`（若此前无
   `id`）。
 
-### 14.3 get
+### 14.4 get
 
 ```bash
 cloudcc get pagecomponent [projectPath]
@@ -948,7 +975,7 @@ cloudcc get pagecomponent [projectPath]
 - 分页请求云端组件列表，标准输出为 JSON 数组。
 - `projectPath` 可选，用于解析项目根下的 `cloudcc-cli` 配置。
 
-### 14.4 detail
+### 14.5 detail
 
 ```bash
 cloudcc detail pagecomponent <pageComponentName> [pageComponentId] [projectPath]
@@ -962,7 +989,7 @@ cloudcc detail pagecomponent "" <pageComponentId> [projectPath]
 - 需要指定项目根且保留「仅本地名」时，可用占位：`cloudcc detail pagecomponent <pageComponentName> "" <projectPath>`（中间空串表示无
   `pageComponentId`）。
 
-### 14.5 pull
+### 14.6 pull
 
 ```bash
 cloudcc pull pagecomponent <pageComponentNameOrId> [projectPath]
@@ -972,7 +999,7 @@ cloudcc pull pagecomponent <pageComponentNameOrId> [projectPath]
 - 否则将输入视为云端组件 ID，拉取后在 `frontend/pagecomponents/<归一化名称>/` 等处落盘并更新
   `config.json`。
 
-### 14.6 delete
+### 14.7 delete
 
 ```bash
 cloudcc delete pagecomponent <pageComponentNameOrId> [projectPath]
@@ -981,7 +1008,7 @@ cloudcc delete pagecomponent <pageComponentNameOrId> [projectPath]
 - 若本地 `frontend/pagecomponents/<name>/config.json` 存在且含 `id`，优先按该 `id` 调删除接口。
 - 否则将参数视为云端 ID 直接删除。
 
-### 14.7 doc
+### 14.8 doc
 
 ```bash
 cloudcc doc platform/pagecomponent introduction

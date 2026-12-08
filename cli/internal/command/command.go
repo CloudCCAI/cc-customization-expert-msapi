@@ -55,7 +55,7 @@ func Run(args []string, stdout io.Writer, stderr io.Writer, cwd string) int {
 	action, resource := args[0], args[1]
 	rest := args[2:]
 
-	if version.IsVersionAction(action) && resource != "version" && !(action == "doctor" && (resource == "classes" || resource == "provider" || resource == "platform" || resource == "project-layout" || resource == "project-governance" || resource == "project-outputs" || resource == "test-governance")) {
+	if version.IsVersionAction(action) && resource != "version" && !(action == "doctor" && (resource == "classes" || resource == "provider" || resource == "platform" || resource == "project-layout" || resource == "project-governance" || resource == "project-outputs" || resource == "test-governance" || resource == "pagecomponent-build")) {
 		if err := version.Handle(action, append([]string{resource}, rest...), stdout, stderr); err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1

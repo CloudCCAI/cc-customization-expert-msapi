@@ -1,0 +1,18 @@
+{
+  "name": "cloudcc-pagecomponent-build",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CloudCC pagecomponent Vue 2 build workspace",
+  "dependencies": {
+    "element-ui": "2.15.12",
+    "vue": "2.6.14",
+    "vue-custom-element": "3.3.0"
+  },
+  "devDependencies": {
+    "@vue/cli-plugin-babel": "4.5.19",
+    "@vue/cli-service": "4.5.19",
+    "sass": "1.26.8",
+    "sass-loader": "8.0.2",
+    "vue-template-compiler": "2.6.14"
+  }
+}

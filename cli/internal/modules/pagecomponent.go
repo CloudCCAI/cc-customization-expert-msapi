@@ -37,6 +37,7 @@ type pageComponentPublishData struct {
 	BuildVersion  string
 	VueContent    string
 	VueData       map[string]any
+	VueDataParsed bool
 	Dependencies  map[string]string
 }
 
@@ -50,6 +51,8 @@ func handlePageComponent(action string, resource string, args []string, stdout i
 		return pageComponentBind(args, stdout, cwd)
 	case "publish":
 		return pageComponentPublish(args, stdout, stderr, cwd)
+	case "build":
+		return pageComponentBuildCommand(args, stdout, stderr, cwd)
 	case "get":
 		return pageComponentGet(args, stdout, cwd)
 	case "detail":
@@ -146,11 +149,28 @@ func pageComponentPublish(args []string, stdout io.Writer, stderr io.Writer, cwd
 		return fmt.Errorf("cloudcc publish pagecomponent <name> [projectPath]")
 	}
 	name := strings.TrimSpace(args[0])
+	options := parsePageComponentBuildOptions(args[1:], cwd)
 	projectPath := cwd
-	if len(args) > 1 && strings.TrimSpace(args[1]) != "" {
-		projectPath = args[1]
+	if options.ProjectPath != "" {
+		projectPath = options.ProjectPath
 	}
 	projectPath, _ = filepath.Abs(projectPath)
+	if options.Bootstrap || options.Install {
+		if _, err := initPageComponentBuildWorkspace(projectPath); err != nil {
+			return err
+		}
+		if err := installPageComponentBuildDependencies(projectPath, stderr, stderr); err != nil {
+			return err
+		}
+	}
+	if options.Bootstrap || options.Install {
+		options.Build = true
+	}
+	if options.Build {
+		if _, err := buildPageComponent(projectPath, name, stderr, stderr); err != nil {
+			return err
+		}
+	}
 	cfg, err := config.Load(projectPath)
 	if err != nil {
 		return err
@@ -164,9 +184,25 @@ func pageComponentPublish(args []string, stdout io.Writer, stderr io.Writer, cwd
 	if err != nil {
 		return err
 	}
+	vueDataSource := "local-parsed"
+	if !pub.VueDataParsed {
+		localID := pageComponentConfigID(projectPath, localConfig)
+		remoteData := map[string]any{}
+		if localID != "" {
+			detail, detailErr := pageComponentDetailByID(projectPath, localID)
+			if detailErr != nil {
+				return fmt.Errorf("cannot preserve existing pagecomponent vueData after local parse failure: %w", detailErr)
+			}
+			remoteData = decodePageComponentVueData(detail["vueData"])
+			if remoteData == nil {
+				return fmt.Errorf("cannot preserve existing pagecomponent vueData after local parse failure: remote vueData is missing or invalid")
+			}
+		}
+		pub.VueData, vueDataSource = resolvePageComponentVueData(false, pub.VueData, remoteData, localID != "")
+	}
 	jsPath, checked := pageComponentPrebuiltBundlePath(projectPath, name, pub, localConfig, cfg)
 	if jsPath == "" {
-		return fmt.Errorf("pagecomponent publish requires a prebuilt UMD bundle; checked %s. Build the bundle outside the Go skill runtime, or set bundlePath/prebuiltBundlePath in frontend/pagecomponents/%s/config.json. The Go CLI does not invoke Node/npm", strings.Join(checked, ", "), name)
+		return fmt.Errorf("pagecomponent publish requires a built UMD bundle; checked %s. Run cloudcc init pagecomponent-build %s --install and cloudcc build pagecomponent %s %s, use publish --bootstrap, or set bundlePath/prebuiltBundlePath in frontend/pagecomponents/%s/config.json", strings.Join(checked, ", "), projectPath, name, projectPath, name)
 	}
 	fmt.Fprintf(stderr, "Publishing prebuilt pagecomponent bundle: %s\n", jsPath)
 	jsContent, err := os.ReadFile(jsPath)
@@ -214,7 +250,69 @@ func pageComponentPublish(args []string, stdout io.Writer, stderr io.Writer, cwd
 	} else {
 		res["customPageReferenceCheckError"] = err.Error()
 	}
+	res["vueDataSource"] = vueDataSource
+	if publishedID != "" {
+		if detail, detailErr := pageComponentDetailByID(projectPath, publishedID); detailErr == nil {
+			actual := strings.TrimSpace(fmt.Sprint(firstAny(detail["compUniName"], detail["component"], detail["name"])))
+			status := "passed"
+			if actual != "" && actual != "<nil>" && actual != pub.Component {
+				status = "failed"
+			}
+			res["publishVerification"] = map[string]any{"status": status, "componentId": publishedID, "expectedComponent": pub.Component, "actualComponent": actual}
+		} else {
+			res["publishVerification"] = map[string]any{"status": "warning", "componentId": publishedID, "error": detailErr.Error()}
+		}
+	}
 	return printJSON(stdout, res)
+}
+
+type pageComponentPublishOptions struct {
+	ProjectPath string
+	Build       bool
+	Bootstrap   bool
+	Install     bool
+}
+
+func parsePageComponentBuildOptions(args []string, cwd string) pageComponentPublishOptions {
+	options := pageComponentPublishOptions{ProjectPath: cwd}
+	for _, arg := range args {
+		switch strings.TrimSpace(arg) {
+		case "--build":
+			options.Build = true
+		case "--bootstrap":
+			options.Bootstrap = true
+		case "--install":
+			options.Install = true
+		case "":
+		default:
+			if !strings.HasPrefix(arg, "--") {
+				options.ProjectPath = arg
+			}
+		}
+	}
+	return options
+}
+
+func pageComponentBuildCommand(args []string, stdout io.Writer, stderr io.Writer, cwd string) error {
+	if len(args) < 1 || strings.TrimSpace(args[0]) == "" {
+		return fmt.Errorf("cloudcc build pagecomponent <name> [projectPath] [--bootstrap]")
+	}
+	name := strings.TrimSpace(args[0])
+	options := parsePageComponentBuildOptions(args[1:], cwd)
+	projectPath, _ := filepath.Abs(options.ProjectPath)
+	if options.Bootstrap {
+		if _, err := initPageComponentBuildWorkspace(projectPath); err != nil {
+			return err
+		}
+		if err := installPageComponentBuildDependencies(projectPath, stderr, stderr); err != nil {
+			return err
+		}
+	}
+	result, err := buildPageComponent(projectPath, name, stderr, stderr)
+	if err != nil {
+		return err
+	}
+	return printJSON(stdout, result)
 }
 
 func pageComponentPackage(args []string, stdout io.Writer, cwd string) error {
@@ -532,20 +630,26 @@ func pageComponentDetail(args []string, stdout io.Writer, cwd string) error {
 		if err != nil {
 			return fmt.Errorf("pagecomponent not found in local directory %s: %w", dir, err)
 		}
-		source, err := os.ReadFile(filepath.Join(dir, pageComponentName+".vue"))
+		entry, layout, _, err := resolvePageComponentEntry(projectPath, pageComponentName)
+		if err != nil {
+			return err
+		}
+		source, err := os.ReadFile(entry)
 		if err != nil {
 			return fmt.Errorf("pagecomponent source not found: %w", err)
 		}
 		return printJSON(stdout, map[string]any{
-			"name":      pageComponentName,
-			"component": firstAny(localConfig["component"], "component-"+pageComponentName),
-			"compName":  firstAny(localConfig["compName"], pageComponentName),
-			"compDesc":  firstAny(localConfig["compDesc"], ""),
-			"id":        pageComponentConfigID(projectPath, localConfig),
-			"source":    string(source),
-			"config":    localConfig,
-			"published": pageComponentConfigID(projectPath, localConfig) != "",
-			"fromLocal": true,
+			"name":        pageComponentName,
+			"component":   firstAny(localConfig["component"], "component-"+pageComponentName),
+			"compName":    firstAny(localConfig["compName"], pageComponentName),
+			"compDesc":    firstAny(localConfig["compDesc"], ""),
+			"id":          pageComponentConfigID(projectPath, localConfig),
+			"source":      string(source),
+			"entryPath":   slashRelOrAbs(projectPath, entry),
+			"entryLayout": layout,
+			"config":      localConfig,
+			"published":   pageComponentConfigID(projectPath, localConfig) != "",
+			"fromLocal":   true,
 		})
 	}
 	if pageComponentID != "" {
@@ -684,7 +788,10 @@ func pageComponentDelete(args []string, stderr io.Writer, cwd string) error {
 }
 
 func readPageComponentPublishData(projectPath string, name string, localConfig map[string]any, cfg config.Config) (pageComponentPublishData, error) {
-	entry := filepath.Join(pageComponentDir(projectPath, name), name+".vue")
+	entry, _, _, err := resolvePageComponentEntry(projectPath, name)
+	if err != nil {
+		return pageComponentPublishData{}, err
+	}
 	vueBytes, err := os.ReadFile(entry)
 	if err != nil {
 		return pageComponentPublishData{}, err
@@ -693,14 +800,17 @@ func readPageComponentPublishData(projectPath string, name string, localConfig m
 	if !strings.Contains(vueContent, "scoped") {
 		// Keep original warning behavior, but do not block publication.
 	}
-	data, err := parsePageComponentVueData(vueContent)
-	if err != nil {
+	data, parseErr := parsePageComponentVueData(vueContent)
+	parsed := parseErr == nil
+	if parseErr != nil {
 		data = map[string]any{}
 		if componentInfo := parsePageComponentInfo(vueContent); len(componentInfo) > 0 {
 			data["componentInfo"] = componentInfo
 		}
 	}
-	fillPageComponentDefaults(data)
+	if parsed {
+		fillPageComponentDefaults(data)
+	}
 	componentInfo, _ := data["componentInfo"].(map[string]any)
 	component := strings.TrimSpace(fmt.Sprint(firstAny(componentInfo["component"], localConfig["component"], "component-"+name)))
 	compName := strings.TrimSpace(fmt.Sprint(firstAny(componentInfo["compName"], localConfig["compName"], name)))
@@ -719,6 +829,7 @@ func readPageComponentPublishData(projectPath string, name string, localConfig m
 		BuildVersion:  buildVersion,
 		VueContent:    vueContent,
 		VueData:       data,
+		VueDataParsed: parsed,
 		Dependencies:  deps,
 	}, nil
 }

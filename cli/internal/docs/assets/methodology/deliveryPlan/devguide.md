@@ -65,7 +65,7 @@ project/config
 
 - classes、triggers、timer、scheduleJob、script、html、staticResource、pagecomponent、customPage、site、jsp、sidecar 不纳入 MetadataService 写域。
 - 高代码写入继续走原 CloudCC resource/API；Go 技能不得引入 Node/npm 运行依赖。
-- pagecomponent 发布只上传预构建 UMD bundle；构建产物由 Go 技能外部流程生成。
+- pagecomponent 可继续上传预构建 UMD，也可先用 `init/doctor pagecomponent-build` 初始化锁定 Vue 2 工作区，再以 `build pagecomponent` 或 `publish --build|--bootstrap` 构建并发布。
 
 ### 7. 集成设计
 

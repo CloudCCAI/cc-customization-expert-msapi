@@ -246,9 +246,6 @@ func modulesUnder(root string) ([]string, error) {
 
 func canonicalizeLayoutPaths(content string) string {
 	replacements := [][2]string{
-		{"plugins/", "frontend/pagecomponents/"},
-		{"`plugins`", "`frontend/pagecomponents`"},
-		{"`plugins/", "`frontend/pagecomponents/"},
 		{"`classes/", "`backend/classes/"},
 		{"`triggers/", "`backend/triggers/"},
 		{"`schedule/", "`backend/schedule/"},

@@ -1,7 +1,7 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.30-msapi",
-  "releaseDate": "2026-12-07",
+  "version": "2.3.31-msapi",
+  "releaseDate": "2026-12-08",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",
   "platformSupport": {
@@ -4655,6 +4655,7 @@
         ],
         "actions": [
           "create",
+          "build",
           "package",
           "publish",
           "bind",
@@ -4665,8 +4666,11 @@
         ],
         "commands": [
           "cloudcc create pagecomponent <name>",
+          "cloudcc init pagecomponent-build [projectPath] [--install]",
+          "cloudcc doctor pagecomponent-build [projectPath] [name]",
+          "cloudcc build pagecomponent <name> [projectPath] [--bootstrap]",
           "cloudcc package pagecomponent <name> [projectPath] --dry-run",
-          "cloudcc publish pagecomponent <name> [projectPath]",
+          "cloudcc publish pagecomponent <name> [projectPath] [--build|--bootstrap]",
           "cloudcc bind pagecomponent <projectPath> <pageApi> <componentIdOrName>"
         ],
         "documentation": {

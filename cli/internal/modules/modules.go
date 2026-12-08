@@ -486,6 +486,8 @@ func Handle(action string, resource string, args []string, stdout io.Writer, std
 		return handleScheduleJob(action, args, stdout, cwd)
 	case "pagecomponent", "plugin", "plugins":
 		return handlePageComponent(action, resource, args, stdout, stderr, cwd)
+	case "pagecomponent-build":
+		return handlePageComponentBuildWorkspace(action, args, stdout, stderr, cwd)
 	case "injectionPage":
 		return handleInjectionPage(action, args, stdout, stderr, cwd)
 	case "validationRule":

@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.30"
+const Version = "2.3.31"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -206,7 +206,8 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		fmt.Fprintln(stderr, "- setup-svc live replay reports parity now includes reports/folder-create, reports/folder-update, and reports/folder-delete as reports-domain variants with tp_sys_folder evidence.")
 		fmt.Fprintln(stderr, "- Report/reportFolder CLI phase 1: report list/detail and reportFolder list/detail use MetadataService read endpoints, while report/reportFolder create/update/delete create reviewed reports-domain plans.")
 		fmt.Fprintln(stderr, "- P0-P3 Go rewrite: doc/config/openapi/metadata/file publish foundations.")
-		fmt.Fprintln(stderr, "- P4 partial: pagecomponent create/get/detail/pull/delete/doc plus publish of prebuilt UMD bundles.")
+		fmt.Fprintln(stderr, "- Pagecomponent build/publish closure: canonical entries win over legacy plugins/<name>/<name>.vue entries; init/doctor pagecomponent-build restore a non-overwriting locked Vue 2 workspace; build and publish --build/--bootstrap produce UMD bundles; existing remote vueData is preserved when dynamic local data cannot be parsed.")
+		fmt.Fprintln(stderr, "- P4 pagecomponent create/get/detail/pull/delete/doc remains compatible with direct upload of prebuilt UMD bundles.")
 		fmt.Fprintln(stderr, "- customPage high-code closure: get/detail/create/update/delete customPage, publish-time customPageReferences hints, bind pagecomponent, safe package pagecomponent dry-run, and verify injectionPage diagnostics call CloudCC devconsole APIs directly without expanding MetadataService write domains.")
 		fmt.Fprintln(stderr, "- customPage devconsole fix: customPage reads use accessToken before pluginToken, detail/delete send either id or pageApi but not both, CloudCC returnCode failures are honored before result, data.list list responses are covered, and bind pagecomponent supports --dry-run without saving customPage.")
 		fmt.Fprintln(stderr, "- customPage bind/verify hardening: customPage save failures include the raw devconsole response body, save preflight checks pageContent/compList id consistency, and verify injectionPage can compare expected component id/version while reporting stale_component_reference instead of passing on name-only matches.")
@@ -336,7 +337,7 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		fmt.Fprintln(stderr, "- setup-svc live replay promotion audit is available as a read-only scan mode: scan msapi <projectPath> setup-svc-live-replay-promotion maps passed manifest evidence into covered->verified matrix update candidates without editing files.")
 		fmt.Fprintln(stderr, "- setup-svc live replay matrix promotion apply is approval-gated: apply msapi <projectPath> setup-svc-live-replay-promotion --dry-run previews covered->verified matrix updates, while --execute --approval CLOUDCC_SETUP_SVC_PARITY_MATRIX_PROMOTION_APPROVED writes the located parity matrix only after evidence, evidence-bundle, and promotion audits pass.")
 		fmt.Fprintln(stderr, "- setup-svc live replay completion audit is available as a read-only final gate: scan msapi <projectPath> setup-svc-live-replay-completion-audit combines matrixContract, replay test evidence/source-method contract, live replay evidence, evidence-bundle verification, promotion audit, and parity matrix statuses; it reports blocked_test_evidence_contract, blocked_missing_live_replay_evidence, blocked_live_replay_evidence, blocked_evidence_bundle, ready_for_matrix_status_update, or passed, and returns stage-specific nextCommands before it can pass.")
-		fmt.Fprintln(stderr, "- P4 pure-Go Vue build replacement, JSP migration, and full MCP tool registration are intentionally deferred.")
+		fmt.Fprintln(stderr, "- Pure-Go Vue build replacement remains deferred; pagecomponent now has an optional locked local Node/npm build closure. JSP migration and full MCP tool registration remain deferred.")
 		fmt.Fprintln(stderr)
 	case "doctor":
 		fmt.Fprintln(stdout, "cloudcc doctor")
@@ -345,7 +346,8 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		fmt.Fprintf(stdout, "- package: %s\n", edition.PackageName)
 		fmt.Fprintf(stdout, "- default execution mode: %s\n", edition.DefaultExecutionMode)
 		fmt.Fprintln(stdout, "- node/npm: not required by the Go skill runtime")
-		fmt.Fprintln(stdout, "- pagecomponent publish: uploads an existing prebuilt UMD bundle and reports customPageReferences when readable")
+		fmt.Fprintln(stdout, "- pagecomponent build: optional locked Vue 2 workspace through init/doctor pagecomponent-build and build pagecomponent")
+		fmt.Fprintln(stdout, "- pagecomponent publish: uploads a prebuilt UMD or builds with --build/--bootstrap, then reports readback and customPageReferences")
 	case "docs":
 		fmt.Fprintln(stdout, "Use: cloudcc doc [list | <module> [introduction|devguide]]")
 	case "stats":
@@ -633,8 +635,11 @@ func Help(stdout io.Writer, stderr io.Writer) int {
 	fmt.Fprintln(stdout, "  cloudcc pull staticResource <projectPath> <resourceId> <outputPath>  # horizontal")
 	fmt.Fprintln(stdout, "  cloudcc create pagecomponent <name>")
 	fmt.Fprintln(stdout, "  cloudcc create plugin <name>  # compatibility alias for pagecomponent")
+	fmt.Fprintln(stdout, "  cloudcc init pagecomponent-build [projectPath] [--install]")
+	fmt.Fprintln(stdout, "  cloudcc doctor pagecomponent-build [projectPath] [name]")
+	fmt.Fprintln(stdout, "  cloudcc build pagecomponent <name> [projectPath] [--bootstrap]")
 	fmt.Fprintln(stdout, "  cloudcc package pagecomponent <name> [projectPath] --dry-run")
-	fmt.Fprintln(stdout, "  cloudcc publish pagecomponent <name> [projectPath]")
+	fmt.Fprintln(stdout, "  cloudcc publish pagecomponent <name> [projectPath] [--build|--bootstrap]")
 	fmt.Fprintln(stdout, "  cloudcc bind pagecomponent <projectPath> <pageApi> <componentIdOrName> [--embedded true|false] [--workspace-url <url>] [--dry-run]")
 	fmt.Fprintln(stdout, "  cloudcc get pagecomponent [projectPath] [compName]")
 	fmt.Fprintln(stdout, "  cloudcc detail pagecomponent <name> [id] [projectPath]")
@@ -650,7 +655,7 @@ func Help(stdout io.Writer, stderr io.Writer) int {
 	fmt.Fprintln(stdout, "  cloudcc <create|update|delete|purge> <low-code-resource> <projectPath> ...  # MetadataService plan only")
 	fmt.Fprintln(stdout)
 	fmt.Fprintln(stdout, "Naming: pagecomponent is the only supported resource name for CloudCC page custom components.")
-	fmt.Fprintln(stdout, "Deferred: pure-Go Vue build replacement and full MCP tool registration. Horizontal script/html are not supported.")
+	fmt.Fprintln(stdout, "Deferred: pure-Go Vue build replacement and full MCP tool registration. Optional pagecomponent builds use the initialized local Node/npm workspace. Horizontal script/html are not supported.")
 	return 0
 }
 

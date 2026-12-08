@@ -8,7 +8,7 @@
 ## 1. 什么是自定义组件（在本项目中的含义）
 
 在本项目中，**自定义组件**指：以 **Vue 2 单文件组件（`.vue`）** 为入口、放在
-`frontend/pagecomponents/<组件名>/` 下，通过 **`cloudccBuild` / `cloudccBuild2` 等 CLI 命令**
+`frontend/pagecomponents/<组件名>/` 下，通过 **`cloudcc build pagecomponent` / `cloudcc publish pagecomponent --build`**
 打包后，**嵌入 CloudCC 页面或应用** 的前端能力单元。
 
 每个组件通常包含：

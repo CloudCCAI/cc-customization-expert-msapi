@@ -1,12 +1,17 @@
 ---
 name: cc-customization-expert-msapi
-version: 2.3.30-msapi
+version: 2.3.31-msapi
 description: "CloudCC CRM/PaaS 实施与开发的 Go 离线技能。Strict MetadataService package: low-code operations require MetadataService."
 ---
 
-# CloudCC CRM 实施专家技能 MSAPI v2.3.30-msapi
+# CloudCC CRM 实施专家技能 MSAPI v2.3.31-msapi
 
-当前技能版本：`2.3.30-msapi`。分发名：`cc-customization-expert-msapi`。
+当前技能版本：`2.3.31-msapi`。分发名：`cc-customization-expert-msapi`。
+
+- Pagecomponent 支持完整本地闭环：根目录 `<name>.vue` 优先，缺失时兼容历史
+  `plugins/<name>/<name>.vue`；`cloudcc init/doctor pagecomponent-build` 管理不覆盖已有文件的锁定 Vue 2
+  工作区，`cloudcc build pagecomponent` 和 `publish pagecomponent --build|--bootstrap` 负责构建、发布和回读。
+  已有组件动态 `data()` 无法解析时保留线上 `vueData`。
 
 - 从技能 `2.3.26` 开始，`triggerTime=approval` 的高代码触发器按 main-svc 实际执行链路提供上下文说明：
   不存在 `context`；可直接使用 `userInfo`、`record_old`、`record_new`、`cclogger` 和继承的 `CCService`
