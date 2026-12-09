@@ -1,7 +1,7 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.31-msapi",
-  "releaseDate": "2026-12-08",
+  "version": "2.3.32-msapi",
+  "releaseDate": "2026-12-09",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",
   "platformSupport": {
@@ -100,6 +100,27 @@
     "sourceOfTruth": "cc-customization-expert-go/config.json",
     "policy": "When an MSAPI skill capability requires a minimum MetadataService server version, record the capability dependency here and keep generated skill package config.json in sync.",
     "minimumByCapability": [
+      {
+        "capability": "msapi.fields.canonicalSchemefieldName",
+        "label": "Setup-aligned API and storage field-name persistence",
+        "introducedInSkillVersion": "2.3.32-msapi",
+        "minimumMetadataServiceVersion": "1.2.35",
+        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.35",
+        "domains": [
+          "fields",
+          "objects"
+        ],
+        "operations": [
+          "create",
+          "update",
+          "upsert",
+          "batch-create",
+          "plan",
+          "apply",
+          "readback"
+        ],
+        "reason": "Requires APINAME to preserve the submitted API name while server-owned SCHEMEFIELD_NAME is derived with Locale.ROOT lowercase normalization for every field type."
+      },
       {
         "capability": "msapi.permissionSets.contract2",
         "label": "Permission-set section discovery and authoritative replacement",

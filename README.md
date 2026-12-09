@@ -1,4 +1,7 @@
-# cc-customization-expert-msapi v2.3.31-msapi
+# cc-customization-expert-msapi v2.3.32-msapi
+
+字段持久化在 MetadataService `1.2.35+` 中保留调用方 `APINAME` 原值，并将服务端自有的
+`SCHEMEFIELD_NAME` 按 `Locale.ROOT` 统一转为小写；调用方不应直接提交物理字段名。
 
 Pagecomponent 支持根入口优先、历史 `plugins/<name>/<name>.vue` 回退，以及可选的锁定 Vue 2
 `init/doctor/build/publish --build|--bootstrap` 构建发布闭环；已有组件解析动态 `data()` 失败时保留线上

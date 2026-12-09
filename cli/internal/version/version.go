@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.31"
+const Version = "2.3.32"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -48,6 +48,7 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		}
 		return domaincatalog.WriteDetailWithFormat(stdout, args[0], format)
 	case "changelog":
+		fmt.Fprintln(stderr, "- Field persistence now preserves the caller API name in APINAME while deriving server-owned SCHEMEFIELD_NAME as the Locale.ROOT lowercase API name for every field type. Requires MetadataService 1.2.35. Run cloudcc doc fields devguide.")
 		fmt.Fprintln(stderr, "- Opportunity Stage special options now accept the system ISCUSTOM=s marker and legacy false-like standard-field markers only after canonical ID/object/API/type validation, reject explicit custom or unknown markers, and return field-specific identity diagnostics. The add flow remains detail pre-read, patch-special-options plan, then apply. Requires MetadataService 1.2.34. Run cloudcc doc fields devguide.")
 		fmt.Fprintln(stderr, "- Release storage is now bounded: standalone UIAPI distribution is retired, MSAPI and Universal retain only the newest two archive versions, and six-platform binaries are rebuilt into each package without being copied back into the source repository. UIAPI execution remains available through Universal.")
 		fmt.Fprintln(stderr, "- Permission-set Contract 2 adds typed capabilities/settings/candidates and authoritative replacement for applications, custom pages, page/script tabs, object and field permissions, system permissions, and encrypted-field visibility. Semantic business keys reuse Setup-created rows, duplicates and drift fail closed, shared field columns are preserved, and non-CRM assignment uses the setup-service licence gateway. Requires MetadataService 1.2.32. Run cloudcc doc permission devguide.")

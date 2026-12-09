@@ -169,6 +169,8 @@ cloudcc apply msapi <projectPath> <planId>
 
 创建输入的所有权边界还包括：所有字段类型都禁止 `schemefieldName`、`fieldState/state`、`iscustom/custom`、原始 `name`、`expression`、`expressionType`、`executeExpression/compiledExpression`；累计汇总 `C` 还禁止 `hasFilter`、`aggCondition`、`aggConditiondis`、`summaryfieldtype`、`decimalPlaces`、`displayThousands`。这些限制覆盖顶层、`obj` 和 `columns`，并忽略大小写与下划线差异。调用方应改传公式文本/结果类型、汇总方法/对象/字段、过滤开关和 `conditionVals` 等语义输入，由 MetadataService 查询目标元数据并生成持久化值。违规错误码为 `field_create_server_owned_value`。
 
+MetadataService `1.2.35+` 按平台口径持久化字段名称：`APINAME` 保留调用方提交的原值，服务端自有的 `SCHEMEFIELD_NAME` 对所有字段类型统一使用 `Locale.ROOT` 转为小写。调用方不应自行预先改写 `apiName`，也不能直接提交 `schemefieldName`。
+
 ### 2.3 MetadataService 完整字段元数据
 
 `cloudcc plan msapi <projectPath> fields @field.json create` 会按平台元数据保存规则展开字段元数据；对象计划中的 `fields[]` 也使用同一条展开链路。自动编号、查找筛选、相关列表、公式、累计汇总、地址、地理定位、字段权限和布局落位等完整字段能力都应使用 MetadataService spec。
