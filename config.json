@@ -1,7 +1,7 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.32-msapi",
-  "releaseDate": "2026-12-09",
+  "version": "2.3.34-msapi",
+  "releaseDate": "2026-12-14",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",
   "platformSupport": {
@@ -100,6 +100,25 @@
     "sourceOfTruth": "cc-customization-expert-go/config.json",
     "policy": "When an MSAPI skill capability requires a minimum MetadataService server version, record the capability dependency here and keep generated skill package config.json in sync.",
     "minimumByCapability": [
+      {
+        "capability": "msapi.reports.projectionCorrectness",
+        "label": "Report display and group projection correctness",
+        "introducedInSkillVersion": "2.3.34-msapi",
+        "minimumMetadataServiceVersion": "1.2.36",
+        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.36",
+        "domains": [
+          "reports"
+        ],
+        "operations": [
+          "create",
+          "update",
+          "upsert",
+          "plan",
+          "apply",
+          "readback"
+        ],
+        "reason": "Requires authoritative structured group snapshots, native Matrix row/column storage, explicit unused-slot clearing, display-only mainobjectcolumnid projection, and ordered structured/CSV consistency validation."
+      },
       {
         "capability": "msapi.fields.canonicalSchemefieldName",
         "label": "Setup-aligned API and storage field-name persistence",
@@ -1043,7 +1062,7 @@
           "delete",
           "folder-create"
         ],
-        "reason": "Requires distinct dashboard root update and aggregate replacement, tri-state child collections, Matrix two-row persistence validation, totalrecord runtime closure, complete owned-row cleanup, and fail-closed report delete reference guards."
+        "reason": "Requires distinct dashboard root update and aggregate replacement, tri-state child collections, Matrix two-row persistence validation, report display projection, complete owned-row cleanup, and fail-closed report delete reference guards."
       },
       {
         "capability": "msapi.layouts.completeContent",
@@ -3692,6 +3711,7 @@
           "uiapi": "provider-adapter",
           "universal": "provider-selected"
         },
+        "projectionCorrectnessMinimumBackendVersion": "1.2.36",
         "routes": [
           {
             "provider": "msapi",
@@ -4383,6 +4403,7 @@
           "publish",
           "get",
           "detail",
+          "pull",
           "delete"
         ],
         "commands": [
@@ -4390,7 +4411,11 @@
           "cloudcc format classes <ClassName> [projectPath] --check|--write",
           "cloudcc doctor classes [projectPath]",
           "cloudcc validate classes <ClassName> [projectPath]",
-          "cloudcc publish classes <ClassName> [projectPath]"
+          "cloudcc publish classes <ClassName> [projectPath]",
+          "cloudcc get classes [listFilterJson|searchName] [projectPath]",
+          "cloudcc detail classes <id|name|apiName> [projectPath]",
+          "cloudcc pull classes <id|name|apiName> [projectPath] [--force]",
+          "cloudcc delete classes <id|name|apiName> [projectPath]"
         ],
         "documentation": {
           "introduction": "cloudcc doc platform/classes introduction",

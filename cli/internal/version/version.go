@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.32"
+const Version = "2.3.34"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -48,6 +48,8 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		}
 		return domaincatalog.WriteDetailWithFormat(stdout, args[0], format)
 	case "changelog":
+		fmt.Fprintln(stderr, "- Report projection correctness now targets MetadataService 1.2.36: mainobjectcolumnid contains only display fields, business row/column groups and explicit totalrecord; structured groups clear unused slots, Matrix axes use native storage direction, and typed commands reject ordered fields[]/CSV mismatches. Run cloudcc doc report devguide.")
+		fmt.Fprintln(stderr, "- Custom-class online pull now uses setup-svc's real contract: list validates ListVO filters and pagination, detail sends ID only, exact name/API-name resolution rejects ambiguity, and pull atomically materializes backend/classes source plus config with local-change protection and explicit --force. pullList remains a deprecated alias.")
 		fmt.Fprintln(stderr, "- Field persistence now preserves the caller API name in APINAME while deriving server-owned SCHEMEFIELD_NAME as the Locale.ROOT lowercase API name for every field type. Requires MetadataService 1.2.35. Run cloudcc doc fields devguide.")
 		fmt.Fprintln(stderr, "- Opportunity Stage special options now accept the system ISCUSTOM=s marker and legacy false-like standard-field markers only after canonical ID/object/API/type validation, reject explicit custom or unknown markers, and return field-specific identity diagnostics. The add flow remains detail pre-read, patch-special-options plan, then apply. Requires MetadataService 1.2.34. Run cloudcc doc fields devguide.")
 		fmt.Fprintln(stderr, "- Release storage is now bounded: standalone UIAPI distribution is retired, MSAPI and Universal retain only the newest two archive versions, and six-platform binaries are rebuilt into each package without being copied back into the source repository. UIAPI execution remains available through Universal.")
@@ -192,7 +194,7 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		fmt.Fprintln(stderr, "- Report filter docs and compiler regression now cover CSV multi-value conditions for contains-style operators, preserving values such as Active,Trial in conditionVals and tp_sys_condition rows.")
 		fmt.Fprintln(stderr, "- Workflow MSAPI phase 1: workflow/workflowRule shortcuts now cover setup-web automation workflow list/detail, create/update/delete, and explicit enable/disable plans through MetadataService workflows.")
 		fmt.Fprintln(stderr, "- Dual-provider UIAPI alignment: all 22 low-code domains and 97 baseline operations use source-proven UIAPI routes with local HTTP route/body contract coverage when UIAPI is selected. Shared input normalization keeps the stable CLI vocabulary aligned with MSAPI while retaining provider-specific safety semantics.")
-		fmt.Fprintln(stderr, "- Report Matrix runtime closure: reportMatrix now validates chart/date prerequisites, and MetadataService plans expose mainobjectcolumnid closure sources plus Matrix row/column persistence mapping.")
+		fmt.Fprintln(stderr, "- Report Matrix projection: reportMatrix validates chart/date prerequisites, and MetadataService plans expose mainobjectcolumnid display sources plus Matrix row/column persistence mapping.")
 		fmt.Fprintln(stderr, "- Field docs now explicitly require lookupObj/lookupObjectId to be the referenced object's tp_sys_object.ID, with custom-object examples that avoid API-name ambiguity.")
 		fmt.Fprintln(stderr, "- Report typed CLI closure: reportTabular/reportSummary/reportMatrix/reportRatio now normalize main-svc saveReport payloads, validate type-specific required fields, preserve current service-zone report defaults, and generate ratio tbhbexpression from structured ratioExpressions.")
 		fmt.Fprintln(stderr, "- Report Matrix CLI closure: reportMatrix create/update now normalizes Matrix payloads, validates row and column groups, source relation option/findId, selected fields, and maps main-svc ReportReqVo aliases into MetadataService report type custom data sources.")

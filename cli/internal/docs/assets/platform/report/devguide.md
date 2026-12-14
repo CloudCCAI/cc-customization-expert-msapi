@@ -194,8 +194,8 @@ DSL 字段说明：
 | `fields[]` | array | 否 | 明细展示字段列表；只代表报表明细列 | `tp_sys_report_fieldname`、`mainobjectcolumnid` 的一部分 |
 | `filters.logic` | string | 否 | 条件组合表达式，例如 `1 AND 2` | `conditionVals.filter`、`tp_sys_condition.boolFilter` |
 | `filters.items[]` | array | 否 | 条件列表 | `conditionVals.data`、`tp_sys_condition` |
-| `groups.rows[]` | array | 否 | 行分组 | `transversegroup*`、`tp_sys_reportgroup` |
-| `groups.columns[]` | array | 否 | 列分组 | `lengthwaysgroup*`、`tp_sys_reportgroup` |
+| `groups.rows[]` | array | 否 | 业务行分组；Matrix 原生存储到 `lengthwaysgroup*`，其他类型存储到 `transversegroup*` | `tp_sys_reportgroup`、报表主表分组槽位 |
+| `groups.columns[]` | array | 否 | 业务列分组；Matrix 原生存储到 `transversegroup*`，其他类型存储到 `lengthwaysgroup*` | `tp_sys_reportgroup`、报表主表分组槽位 |
 | `summaries[]` | array | 否 | 汇总字段 | `gatherfieldname`、`tp_sys_reportgather` |
 | `chart` | object | 否 | 图表配置 | `dashboardtype`、`xcon`、`ycon`、`summaryway` 等 |
 | `options` | object | 否 | 显示、权限范围、币种等选项 | `scope`、`isshow*`、`currency` |
@@ -220,7 +220,7 @@ DSL 字段说明：
 | `islightning` | string/boolean | Lightning 报表标记 |
 | `scope` | string | 数据范围；常见 `user` 表示我的，`all` 表示全部 |
 | `reporttypecustomid` | string | 报表数据源/自定义报表类型 ID |
-| `mainobjectcolumnid` | string | main-svc 运行期字段集合，多个字段用逗号分隔；不是单纯展示字段列表，Matrix 下还应包含分组、筛选、日期、汇总、图表字段和 `totalrecord` |
+| `mainobjectcolumnid` | string | UI 展示字段投影，多个字段用逗号分隔；按顺序包含明细展示字段、业务行分组、业务列分组，以及显式启用的 `totalrecord` |
 | `dataSize` | string | 查询数据量 |
 | `pageSize` | string | 分页大小或预览页大小 |
 | `page` | string | 页码 |
@@ -430,7 +430,8 @@ MetadataService 会生成：
 
 - 多个字段 ID 用逗号分隔。
 - `totalrecord` 常用于统计记录数。
-- 如果同时传 `fields[]` 和 `mainobjectcolumnid`，MetadataService 会尽量保留 `mainobjectcolumnid` 并生成字段明细行。
+- 纯筛选字段、日期条件字段、汇总字段和图表轴字段不会因为参与查询或统计而进入展示列。
+- 如果同时传 `fields[]` 和 `mainobjectcolumnid`，两者规范化后的“明细字段 → 业务行分组 → 业务列分组 → 显式 `totalrecord`”有序集合必须完全一致；否则 MetadataService 返回 HTTP 400 `report_display_fields_mismatch`。类型化 CLI 会在发起 plan 请求前做同样校验。
 
 ---
 
@@ -485,7 +486,15 @@ MetadataService 会生成：
 
 注意：直接字段写法中的 `lengthwaysgroup*` 表示提交给 MetadataService 的列分组语义；如果最终推断为 `Matrix`，计划中的主表落库值会按主服务规则与 `transversegroup*` 交换。
 
-### 8.3 日期分组粒度
+### 8.3 结构化分组的权威快照语义
+
+- `groups.rows` / `rows` 与 `groups.columns` / `columns` 一旦显式出现，就是对应方向的完整快照，不会与旧的标量槽位合并。
+- 未占用的 group/sort/dateType 槽位会在 plan 中显式写入 NULL，确保把数据库中的旧尾部槽位清掉。
+- `Matrix` 无论显式声明还是由结构推断，都要求 rows 与 columns 同时存在且非空；任一空方向都会被拒绝。
+- 对非 Matrix/root update，`rows: []` 与 `columns: []` 同时出现是合法的“清空所有分组”快照。
+- 旧的扁平 `groups: [{...}]` 仍是 `tp_sys_reportgroup` 子表兼容 DSL，不等同于结构化的 `groups.rows/groups.columns`。
+
+### 8.4 日期分组粒度
 
 | 取值 | 说明 |
 | --- | --- |
@@ -497,7 +506,7 @@ MetadataService 会生成：
 | `CY` | 自定义年 |
 | `CQ` | 自定义季度 |
 
-### 8.4 汇总字段
+### 8.5 汇总字段
 
 结构化写法：
 
@@ -932,6 +941,7 @@ cloudcc update report <projectPath> <encodedReportJson>
 - 第二种写法要求 JSON 自身包含 `id`。
 - `fields`、`conditions`/`filters.items`、`summaries`/`gathers`、`groups`/`rows`/`columns`、`objects`、`expressions` 都使用集合三态：省略表示保留旧数据；显式空数组表示清空；非空数组表示完整替换。
 - 更新前应复核 plan 中的 `*.replace-existing` 步骤；只有显式提供相应集合时才应出现该类删除步骤。
+- 对结构化 `rows`/`columns`，主表未使用的 group/sort/dateType 槽位也会显式写入 NULL；这与只替换 `tp_sys_reportgroup` 子表同样重要。
 
 ### 14.3 删除
 
@@ -1061,7 +1071,7 @@ cloudcc apply msapi <projectPath> <planId>
 | `optionb` | 有 B 对象且不复用已有 `reportTypeCustomId` 时必填；支持 `inner`、`outer` | A-B 关联方式 |
 | `bfindid` | 有 B 对象且不复用已有 `reportTypeCustomId` 时必填 | A-B 关联字段 ID |
 
-矩阵报表最终落库会兼容 main-svc 保存模型：用户按业务语义填写 `rows` 和 `columns`，计划里会把列分组写入 `tp_sys_report.transversegroup*`，把行分组写入 `tp_sys_report.lengthwaysgroup*`。MetadataService 会自动生成 `mainobjectcolumnid` 运行字段闭包，来源包括 `fields[]`、行列分组、筛选、日期字段、汇总字段、图表字段和 `totalrecord`；plan 元数据会展示闭包来源和 Matrix 行列落库映射。
+矩阵报表最终落库会兼容 main-svc 保存模型：用户按业务语义填写 `rows` 和 `columns`，计划里会把列分组写入 `tp_sys_report.transversegroup*`，把行分组写入 `tp_sys_report.lengthwaysgroup*`。即 `groups.rows -> lengthwaysgroupone/two`，`groups.columns -> transversegroupone/two`。MetadataService 会生成 `mainobjectcolumnid` 展示投影，顺序为 `fields[]`、业务行分组、业务列分组、显式 `totalrecord`；纯筛选字段、日期条件、汇总和图表依赖不会进入该列。plan 元数据会展示投影来源和 Matrix 行列落库映射。
 
 ## 17. 参数取值速查表
 
@@ -1105,7 +1115,7 @@ cloudcc apply msapi <projectPath> <planId>
 | `fields[].objectId` / `objId` | string | 否 | 对象 ID/API 名 | 字段所属对象，用于推断 `OBJTYPE=A/B/C/D` |
 | `fields[].fieldName` / `label` / `name` | string | 否 | 字段显示名 | 报表字段标签 |
 | `fields[].location` | number/string | 否 | 正整数；默认按数组顺序 | 展示顺序 |
-| `mainobjectcolumnid` / `mainObjectColumnId` | string | `fields[]` 缺失时必填 | 字段 ID CSV，例如 `fieldA,fieldB,totalrecord` | main-svc 运行期字段集合；Matrix 下必须覆盖展示、分组、过滤、日期、统计和图表依赖字段。MetadataService 会基于结构化参数自动补全闭包 |
+| `mainobjectcolumnid` / `mainObjectColumnId` | string | `fields[]` 缺失时必填 | 字段 ID CSV，例如 `fieldA,rowGroup,columnGroup,totalrecord` | UI 展示字段投影；结构化输入按明细、行分组、列分组、显式记录数生成。与 `fields[]` 同传时必须有序一致，纯筛选/日期/汇总/图表依赖不进入 |
 | `groups.rows[]` / `rows[]` | array | Summary/Matrix 必填 | Summary 最多 3 个；Matrix 最多 2 个 | 行分组业务语义 |
 | `groups.columns[]` / `columns[]` | array | Matrix 必填 | 最多 2 个 | 列分组业务语义 |
 | `groups.*[].sort` | string | 否 | `asc`、`desc`；默认 `asc` | 分组排序 |

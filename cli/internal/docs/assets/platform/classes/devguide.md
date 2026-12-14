@@ -169,35 +169,44 @@ cloudcc publish classes <name> [projectPath] [--validation-evidence <file>]
 
 `/api/ccfag/validate` 的实际入参类型是 `CCfagVo`，服务端实际读取并编译的是 `source`。CLI 发送的 `id`、`name`、`version`、`folderId` 是为了复用后续 save payload 和保留上下文；这些字段不参与 validate 编译判断。`source` 在远程 validate 和 save 中都会使用 URLDecoder-compatible 编码；源码中的字面量 `+` 会编码为 `%2B`，避免 Java URLDecoder 把加号解成空格。
 
-#### 3) 拉取自定义类（按本地名称）
+#### 3) 拉取自定义类并落地本地目录
 
 命令：
 
 ```bash
-cloudcc pull classes <name>
+cloudcc pull classes <id|name|apiName> [projectPath] [--force]
 ```
 
 参数：
 
-| 参数   | 必填 | 类型     | 说明                                                                     |
-| ------ | ---- | -------- | ------------------------------------------------------------------------ |
-| `name` | 是   | `string` | 本地 `backend/classes/<name>/` 目录名；会读取该目录 `config.json` 中的 `id` 拉取 |
+| 参数 | 必填 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `id|name|apiName` | 是 | `string` | 可传线上 ID、精确名称/API 名，或带 `config.json.id` 的本地类目录名 |
+| `projectPath` | 否 | `string` | 项目根目录；未传时使用当前工作目录 |
+| `--force` | 否 | `flag` | 仅在确认覆盖本地不同 SOURCE 内容时使用 |
+
+CLI 会把线上源码写入 `backend/classes/<ClassName>/<ClassName>.java` 的标准 SOURCE 包装，并原子更新
+`config.json` 中的 ID、名称、API 名、版本和目录信息。若本地 SOURCE 与线上不同，默认拒绝覆盖；审核差异后
+才能显式加 `--force`。成功输出包含类 ID、本地路径、源码 SHA-256 和是否发生覆盖。
 
 #### 4) 查询自定义类列表（支持条件查询）
 
 命令：
 
 ```bash
-cloudcc get classes [listQueryJson] [projectPath]
+cloudcc get classes [listFilterJson|searchName] [projectPath]
 ```
 
-`listQueryJson` 推荐结构：
+`listFilterJson` 推荐结构：
 
 ```json
 {
-    "shownum": 2000,
+    "sname": "Demo",
+    "fid": "",
+    "shownum": 100,
     "showpage": 1,
-    "sname": ""
+    "rptcond": "lastmodifydate",
+    "rptorder": "desc"
 }
 ```
 
@@ -205,56 +214,60 @@ cloudcc get classes [listQueryJson] [projectPath]
 
 | 字段       | 类型     | 必填    | 说明                         |
 | ---------- | -------- | ------- | ---------------------------- |
-| `shownum`  | `number  | string` | 否                           |
-| `showpage` | `number  | string` | 否                           |
-| `sname`    | `string` | 否      | 名称筛选关键字，支持模糊查询 |
+| `sname` | `string` | 否 | 名称筛选关键字；CLI 做精确解析时还会对结果名称/API 名二次核对 |
+| `fid` | `string` | 否 | 类文件夹 ID |
+| `shownum` | `number|string` | 否 | 每页条数，必须为正整数；默认 25 |
+| `showpage` | `number|string` | 否 | 页码，必须为正整数；默认 1 |
+| `rptcond` | `string` | 否 | `name`、`apiname`、`createdate`、`lastmodifydate` 或 `lastcompiledate` |
+| `rptorder` | `string` | 否 | `asc` 或 `desc` |
+
+不在上述白名单中的键会在发起 HTTP 请求前被拒绝，避免参数被 setup-svc 静默忽略。
 
 #### 5) 查看自定义类详情
 
 命令：
 
 ```bash
-cloudcc detail classes <name> <id>
+cloudcc detail classes <id|name|apiName> [projectPath]
 ```
 
 参数规则（实现口径）：
 
-| 参数   | 必填     | 类型     | 说明                                         |
-| ------ | -------- | -------- | -------------------------------------------- |
-| `name` | 条件必填 | `string` | 传 `name` 时优先查本地；本地不完整时再走线上 |
-| `id`   | 条件必填 | `string` | 当 `name` 为空时，必须传 `id` 走线上查询     |
+| 参数 | 必填 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `id|name|apiName` | 是 | `string` | ID 直接请求详情；名称/API 名通过分页列表精确解析唯一 ID 后请求详情 |
+| `projectPath` | 否 | `string` | 项目根目录；未传时使用当前工作目录 |
 
-等价理解：`name` 与 `id` 至少传一个，优先使用 `name` 路径。
+详情接口始终只发送 `{ "id": "..." }`。只含文件夹信息、没有 `data.trigger` 的响应不再视为类详情。
+历史 `detail classes <name> <id>` 仍兼容，但会给出弃用提示并核对返回类身份。
 
-#### 6) 按 ID 拉取并落地到本地目录
+#### 6) 历史拉取别名
 
 命令：
 
 ```bash
-cloudcc pullList classes <id> <projectPath>
+cloudcc pullList classes <id|name|apiName> [projectPath] [--force]
 ```
 
 参数：
 
-| 参数          | 必填 | 类型     | 说明                                                 |
-| ------------- | ---- | -------- | ---------------------------------------------------- |
-| `id`          | 是   | `string` | 线上自定义类 ID                                      |
-| `projectPath` | 是   | `string` | 项目根目录；会写入到 `<projectPath>/backend/classes/<name>/` |
+`pullList` 仅作为兼容别名保留，执行与 `pull` 相同的解析、落盘和冲突保护，并输出弃用提示。新脚本应使用
+`cloudcc pull classes`。
 
 #### 7) 删除自定义类
 
 命令：
 
 ```bash
-cloudcc delete classes <nameOrId> [projectPath]
+cloudcc delete classes <id|name|apiName> [projectPath]
 ```
 
 参数规则：
 
-| 参数          | 必填 | 类型     | 说明                                                                                                   |
-| ------------- | ---- | -------- | ------------------------------------------------------------------------------------------------------ |
-| `nameOrId`    | 是   | `string` | 可传本地目录名或线上 ID；若本地 `backend/classes/<nameOrId>/config.json` 存在且带 `id`，优先使用其中 `id` 删除 |
-| `projectPath` | 否   | `string` | 项目根目录，默认当前目录                                                                               |
+| 参数 | 必填 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `id|name|apiName` | 是 | `string` | 可传线上 ID、精确名称/API 名，或带 `config.json.id` 的本地类目录名 |
+| `projectPath` | 否 | `string` | 项目根目录，默认当前目录 |
 
 #### 8) 文档命令
 

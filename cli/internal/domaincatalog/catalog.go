@@ -86,6 +86,7 @@ type Resource struct {
 	Availability                                Availability  `json:"availability"`
 	MinimumBackendVersion                       string        `json:"minimumBackendVersion,omitempty"`
 	PermissionSetContract2MinimumBackendVersion string        `json:"permissionSetContract2MinimumBackendVersion,omitempty"`
+	ProjectionCorrectnessMinimumBackendVersion  string        `json:"projectionCorrectnessMinimumBackendVersion,omitempty"`
 	Routes                                      []Route       `json:"routes"`
 	Actions                                     []string      `json:"actions"`
 	Commands                                    []string      `json:"commands"`

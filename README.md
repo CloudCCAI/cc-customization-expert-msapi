@@ -1,4 +1,12 @@
-# cc-customization-expert-msapi v2.3.32-msapi
+# cc-customization-expert-msapi v2.3.34-msapi
+
+报表写入对齐 MetadataService `1.2.36+`：`mainobjectcolumnid` 只包含展示字段、业务行列分组和显式
+`totalrecord`；Matrix rows/columns 按原生存储方向落库，结构化分组清空未使用槽位，同时提供
+`fields[]` 与 CSV 展示投影时必须有序一致。
+
+自定义类线上读取对齐 setup-svc 真实契约：`get classes` 校验列表筛选与分页，`detail classes` 只按唯一
+ID 请求，`pull classes` 可按 ID、精确名称或 API 名原子落地 SOURCE 和配置；本地内容不同时默认拒绝覆盖，
+审核后才可使用 `--force`。
 
 字段持久化在 MetadataService `1.2.35+` 中保留调用方 `APINAME` 原值，并将服务端自有的
 `SCHEMEFIELD_NAME` 按 `Locale.ROOT` 统一转为小写；调用方不应直接提交物理字段名。

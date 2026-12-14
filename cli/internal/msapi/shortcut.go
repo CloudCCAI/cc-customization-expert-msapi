@@ -2748,7 +2748,7 @@ func validateTabularReportSpec(body map[string]any) error {
 	if !hasSelectedReportFields(body) {
 		return fmt.Errorf("cloudcc reportTabular requires selected fields: provide fields[] or mainobjectcolumnid")
 	}
-	return nil
+	return validateReportDisplayFieldProjection(body)
 }
 
 func validateSummaryReportSpec(body map[string]any) error {
@@ -2771,7 +2771,7 @@ func validateSummaryReportSpec(body map[string]any) error {
 	if !hasAnyMatrixSummary(body) {
 		return fmt.Errorf("cloudcc reportSummary requires a statistic: provide summaries[], gathers[], gatherfieldname, or totalrecord")
 	}
-	return nil
+	return validateReportDisplayFieldProjection(body)
 }
 
 func validateMatrixReportSpec(body map[string]any) error {
@@ -2812,7 +2812,7 @@ func validateMatrixReportSpec(body map[string]any) error {
 		firstShortcutValue(shortcutMap(body["dateRange"]), "dateFieldId") == "" {
 		return fmt.Errorf("cloudcc reportMatrix with datarange/startdate/enddate requires datecon, dateCondition, or timeFrame.dateFieldId")
 	}
-	return nil
+	return validateReportDisplayFieldProjection(body)
 }
 
 func validateRatioReportSpec(body map[string]any) error {
@@ -2836,7 +2836,78 @@ func validateRatioReportSpec(body map[string]any) error {
 	if dateType != "" && !isSupportedReportDateType(dateType) {
 		return fmt.Errorf("cloudcc reportRatio transversedatetypeone must be day, week, month, quarter, year, FY, FQ, CY, or CQ")
 	}
+	return validateReportDisplayFieldProjection(body)
+}
+
+func validateReportDisplayFieldProjection(body map[string]any) error {
+	if _, structuredFields := body["fields"]; !structuredFields {
+		return nil
+	}
+	explicit := firstShortcutValue(body, "mainObjectColumnId", "mainobjectcolumnid")
+	if explicit == "" {
+		return nil
+	}
+
+	expected := make([]string, 0)
+	for _, field := range shortcutArray(body["fields"]) {
+		if value, ok := field.(string); ok {
+			expected = appendUniqueReportField(expected, value)
+			continue
+		}
+		expected = appendUniqueReportField(expected,
+			firstShortcutValue(shortcutMap(field), "fieldId", "field", "id"))
+	}
+	for _, group := range matrixGroupArray(body, "rows", "transversegroupone", "transversegrouptwo", "transversegroupthree") {
+		expected = appendUniqueReportField(expected, reportGroupFieldID(group))
+	}
+	for _, group := range matrixGroupArray(body, "columns", "lengthwaysgroupone", "lengthwaysgrouptwo") {
+		expected = appendUniqueReportField(expected, reportGroupFieldID(group))
+	}
+	if firstShortcutValue(body, "totalrecord") == "1" || shortcutBool(body, "totalRecord") {
+		expected = appendUniqueReportField(expected, "totalrecord")
+	}
+
+	actual := make([]string, 0)
+	for _, field := range strings.Split(explicit, ",") {
+		actual = appendUniqueReportField(actual, field)
+	}
+	if !equalReportFieldProjection(expected, actual) {
+		return fmt.Errorf("cloudcc typed report fields[] and mainobjectcolumnid must describe the same ordered display/group field set (expected %s, got %s)",
+			strings.Join(expected, ","), strings.Join(actual, ","))
+	}
 	return nil
+}
+
+func reportGroupFieldID(group any) string {
+	if value, ok := group.(string); ok {
+		return value
+	}
+	return firstShortcutValue(shortcutMap(group), "fieldId", "field", "dateFieldId", "dateField", "groupFieldId")
+}
+
+func appendUniqueReportField(fields []string, value string) []string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return fields
+	}
+	for _, existing := range fields {
+		if existing == value {
+			return fields
+		}
+	}
+	return append(fields, value)
+}
+
+func equalReportFieldProjection(left []string, right []string) bool {
+	if len(left) != len(right) {
+		return false
+	}
+	for index := range left {
+		if left[index] != right[index] {
+			return false
+		}
+	}
+	return true
 }
 
 func validateReportRelation(body map[string]any, resource string) error {
@@ -2915,9 +2986,12 @@ func matrixReportTypeCustomID(body map[string]any) string {
 
 func matrixGroupArray(body map[string]any, key string, directKeys ...string) []any {
 	if groups := shortcutMap(body["groups"]); groups != nil {
-		if values := shortcutArray(groups[key]); len(values) > 0 {
-			return values
+		if value, present := groups[key]; present {
+			return shortcutArray(value)
 		}
+	}
+	if value, present := body[key]; present {
+		return shortcutArray(value)
 	}
 	result := make([]any, 0, len(directKeys))
 	for _, key := range directKeys {
