@@ -1,19 +1,23 @@
 ---
 name: cc-customization-expert-msapi
-version: 2.3.34-msapi
+version: 2.3.35-msapi
 description: "CloudCC CRM/PaaS 实施与开发的 Go 离线技能。Strict MetadataService package: low-code operations require MetadataService."
 ---
 
-# CloudCC CRM 实施专家技能 MSAPI v2.3.34-msapi
+# CloudCC CRM 实施专家技能 MSAPI v2.3.35-msapi
 
-当前技能版本：`2.3.34-msapi`。分发名：`cc-customization-expert-msapi`。
+当前技能版本：`2.3.35-msapi`。分发名：`cc-customization-expert-msapi`。
+
+- 自定义类拉取把本地 ID 作为可恢复提示，失效时按区分大小写的名称/API 名重新精确解析，并严格复核
+  所有详情回包的 ID 与身份。损坏的本地 `config.json` 失败关闭；SOURCE 与配置先成对暂存，任一提交失败会恢复旧文件，新
+  资源失败不会遗留半成品目录。
 
 - 报表写入对齐 MetadataService `1.2.36+`：`mainobjectcolumnid` 只包含展示字段、业务行列分组和显式
   `totalrecord`；Matrix rows 写 `lengthwaysgroup*`、columns 写 `transversegroup*`；结构化分组清空未使用
   槽位，同时提供 `fields[]` 与 CSV 展示投影时必须有序一致。
 
 - 自定义类线上读取对齐 setup-svc 真实契约：列表参数按 `ListVO` 白名单校验，详情只发送 ID，名称/API 名
-  精确解析唯一 ID；`pull classes` 原子落地 SOURCE 与 `config.json`，本地内容不同时默认拒绝覆盖，审核后
+  精确解析唯一 ID；`pull classes` 成对落地 SOURCE 与 `config.json`，本地内容不同时默认拒绝覆盖，审核后
   才可使用 `--force`。`pullList` 仅作为弃用别名保留。
 
 - 字段持久化保留调用方提交的 `APINAME`，MetadataService `1.2.35+` 对所有字段类型统一使用

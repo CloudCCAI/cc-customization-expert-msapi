@@ -1,6 +1,7 @@
 package modules
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -220,8 +221,14 @@ func classListBody(raw string) (map[string]any, error) {
 				return nil, fmt.Errorf("classes rptorder must be asc or desc")
 			}
 			body[key] = normalized
+		case "sname", "fid":
+			normalized, ok := value.(string)
+			if !ok {
+				return nil, fmt.Errorf("classes %s must be a string", key)
+			}
+			body[key] = strings.TrimSpace(normalized)
 		default:
-			body[key] = strings.TrimSpace(fmt.Sprint(value))
+			return nil, fmt.Errorf("unsupported classes list filter %q", key)
 		}
 	}
 	return body, nil
@@ -258,24 +265,16 @@ func resolveClassDetail(projectPath string, cfg config.Config, baseURL string, s
 	if filepath.Base(selector) == selector {
 		if local, err := jsonx.ReadObjectFile(filepath.Join(projectPath, "backend", "classes", selector, "config.json")); err == nil {
 			if localID := strings.TrimSpace(fmt.Sprint(configID(local))); localID != "" && localID != "<nil>" {
-				response, detailErr := classDetail(projectPath, cfg, baseURL, localID)
-				if detailErr != nil {
-					return "", nil, nil, detailErr
-				}
-				if record := classDetailRecord(response); record != nil && strings.EqualFold(anyString(record["id"]), localID) {
+				response, record, detailErr := validatedClassDetail(projectPath, cfg, baseURL, localID)
+				if detailErr == nil && classRecordMatches(record, selector) {
 					return localID, response, record, nil
 				}
 			}
 		}
 	}
-	directResponse, directErr := classDetail(projectPath, cfg, baseURL, selector)
+	directResponse, directRecord, directErr := validatedClassDetail(projectPath, cfg, baseURL, selector)
 	if directErr == nil {
-		if record := classDetailRecord(directResponse); record != nil {
-			id := anyString(record["id"])
-			if strings.EqualFold(id, selector) || classRecordMatches(record, selector) {
-				return id, directResponse, record, nil
-			}
-		}
+		return selector, directResponse, directRecord, nil
 	}
 	id, err := resolveClassIDByExactName(projectPath, cfg, baseURL, selector)
 	if err != nil {
@@ -284,15 +283,30 @@ func resolveClassDetail(projectPath string, cfg config.Config, baseURL string, s
 		}
 		return "", nil, nil, err
 	}
-	response, err := classDetail(projectPath, cfg, baseURL, id)
+	response, record, err := validatedClassDetail(projectPath, cfg, baseURL, id)
 	if err != nil {
 		return "", nil, nil, err
 	}
-	record := classDetailRecord(response)
-	if record == nil {
-		return "", nil, nil, fmt.Errorf("class %q resolved to %q but detail response contained no class record", selector, id)
+	if !classRecordMatches(record, selector) {
+		return "", nil, nil, fmt.Errorf("class detail for resolved id %q does not match selector %q", id, selector)
 	}
 	return id, response, record, nil
+}
+
+func validatedClassDetail(projectPath string, cfg config.Config, baseURL string, id string) (map[string]any, map[string]any, error) {
+	response, err := classDetail(projectPath, cfg, baseURL, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	record := classDetailRecord(response)
+	if record == nil {
+		return nil, nil, fmt.Errorf("class detail for id %q contained no class record", id)
+	}
+	actualID := anyString(record["id"])
+	if actualID == "" || actualID != strings.TrimSpace(id) {
+		return nil, nil, fmt.Errorf("class detail id %q does not match requested id %q", actualID, id)
+	}
+	return response, record, nil
 }
 
 func resolveClassIDByExactName(projectPath string, cfg config.Config, baseURL string, selector string) (string, error) {
@@ -361,7 +375,7 @@ func classDetailRecord(response map[string]any) map[string]any {
 func classRecordMatches(record map[string]any, selector string) bool {
 	selector = strings.TrimSpace(selector)
 	for _, key := range []string{"name", "apiname", "apiName"} {
-		if value := strings.TrimSpace(fmt.Sprint(record[key])); value != "" && value != "<nil>" && strings.EqualFold(value, selector) {
+		if value := strings.TrimSpace(fmt.Sprint(record[key])); value != "" && value != "<nil>" && value == selector {
 			return true
 		}
 	}
@@ -381,7 +395,7 @@ func classPull(parsed classCommandArgs, cfg config.Config, baseURL string, stdou
 	if err != nil {
 		return err
 	}
-	if remoteName := firstNonBlankString(anyString(record["apiname"]), anyString(record["apiName"]), anyString(record["name"])); remoteName != "" && !strings.EqualFold(remoteName, className) {
+	if remoteName := firstNonBlankString(anyString(record["apiname"]), anyString(record["apiName"]), anyString(record["name"])); remoteName != "" && remoteName != className {
 		return fmt.Errorf("remote class identity %q does not match source public class %q", remoteName, className)
 	}
 	classDir := backendResourcePath(parsed.ProjectPath, "classes", className)
@@ -402,13 +416,15 @@ func classPull(parsed classCommandArgs, cfg config.Config, baseURL string, stdou
 	} else if !os.IsNotExist(statErr) {
 		return statErr
 	}
-	wrapped := renderLocalClassSource(className, remoteSource)
-	if err := writeClassFileAtomic(sourcePath, []byte(wrapped), 0o644); err != nil {
-		return err
-	}
 	localConfig := map[string]any{}
-	if existing, readErr := jsonx.ReadObjectFile(configPath); readErr == nil {
+	if _, statErr := os.Stat(configPath); statErr == nil {
+		existing, readErr := jsonx.ReadObjectFile(configPath)
+		if readErr != nil {
+			return fmt.Errorf("read existing class config %s: %w", configPath, readErr)
+		}
 		localConfig = existing
+	} else if !os.IsNotExist(statErr) {
+		return fmt.Errorf("inspect existing class config %s: %w", configPath, statErr)
 	}
 	localConfig["id"] = id
 	localConfig["name"] = className
@@ -422,7 +438,16 @@ func classPull(parsed classCommandArgs, cfg config.Config, baseURL string, stdou
 	if supportMCP, exists := record["support_mcp"]; exists {
 		localConfig["support_mcp"] = supportMCP
 	}
-	if err := jsonx.WriteObjectFileAtomic(configPath, localConfig); err != nil {
+	configBytes, err := json.MarshalIndent(localConfig, "", "  ")
+	if err != nil {
+		return err
+	}
+	configBytes = append(configBytes, '\n')
+	wrapped := renderLocalClassSource(className, remoteSource)
+	if err := writeClassFilesRollbackSafe(classDir, []classFileUpdate{
+		{Path: sourcePath, Data: []byte(wrapped), Mode: 0o644, Prefix: ".cloudcc-class-source-*"},
+		{Path: configPath, Data: configBytes, Mode: 0o644, Prefix: ".cloudcc-class-config-*"},
+	}); err != nil {
 		return err
 	}
 	return printJSON(stdout, map[string]any{
@@ -464,27 +489,119 @@ func classMarkedSource(source string) string {
 	return strings.TrimSuffix(source, "\n")
 }
 
-func writeClassFileAtomic(path string, data []byte, mode os.FileMode) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+type classFileUpdate struct {
+	Path   string
+	Data   []byte
+	Mode   os.FileMode
+	Prefix string
+}
+
+type stagedClassFile struct {
+	classFileUpdate
+	TempPath   string
+	BackupPath string
+	Committed  bool
+}
+
+var classRenameFile = os.Rename
+
+func writeClassFilesRollbackSafe(dir string, updates []classFileUpdate) (resultErr error) {
+	_, dirStatErr := os.Stat(dir)
+	dirExisted := dirStatErr == nil
+	if dirStatErr != nil && !os.IsNotExist(dirStatErr) {
+		return dirStatErr
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	temp, err := os.CreateTemp(filepath.Dir(path), ".cloudcc-class-*")
-	if err != nil {
-		return err
+	staged := make([]stagedClassFile, 0, len(updates))
+	defer func() {
+		for _, file := range staged {
+			if file.TempPath != "" {
+				_ = os.Remove(file.TempPath)
+			}
+			if resultErr == nil && file.BackupPath != "" {
+				_ = os.Remove(file.BackupPath)
+			}
+		}
+		if resultErr != nil && !dirExisted {
+			_ = os.Remove(dir)
+		}
+	}()
+
+	for _, update := range updates {
+		temp, err := os.CreateTemp(dir, update.Prefix)
+		if err != nil {
+			return err
+		}
+		tempPath := temp.Name()
+		file := stagedClassFile{classFileUpdate: update, TempPath: tempPath}
+		staged = append(staged, file)
+		if err = temp.Chmod(update.Mode); err == nil {
+			_, err = temp.Write(update.Data)
+		}
+		if err == nil {
+			err = temp.Sync()
+		}
+		if closeErr := temp.Close(); err == nil {
+			err = closeErr
+		}
+		if err != nil {
+			return err
+		}
 	}
-	tempPath := temp.Name()
-	defer os.Remove(tempPath)
-	if err = temp.Chmod(mode); err == nil {
-		_, err = temp.Write(data)
+
+	rollback := func(cause error) error {
+		var rollbackErr error
+		for i := len(staged) - 1; i >= 0; i-- {
+			file := &staged[i]
+			if file.Committed {
+				if err := os.Remove(file.Path); err != nil && !os.IsNotExist(err) && rollbackErr == nil {
+					rollbackErr = err
+				}
+			}
+			if file.BackupPath != "" {
+				if err := classRenameFile(file.BackupPath, file.Path); err != nil && rollbackErr == nil {
+					rollbackErr = err
+				} else if err == nil {
+					file.BackupPath = ""
+				}
+			}
+		}
+		if rollbackErr != nil {
+			return fmt.Errorf("%w; rollback failed: %v", cause, rollbackErr)
+		}
+		return cause
 	}
-	if err == nil {
-		err = temp.Sync()
+
+	for i := range staged {
+		file := &staged[i]
+		if _, err := os.Stat(file.Path); err == nil {
+			backup, backupErr := os.CreateTemp(dir, ".cloudcc-class-backup-*")
+			if backupErr != nil {
+				return rollback(backupErr)
+			}
+			backupPath := backup.Name()
+			if closeErr := backup.Close(); closeErr != nil {
+				_ = os.Remove(backupPath)
+				return rollback(closeErr)
+			}
+			if removeErr := os.Remove(backupPath); removeErr != nil {
+				_ = os.Remove(backupPath)
+				return rollback(removeErr)
+			}
+			if err := classRenameFile(file.Path, backupPath); err != nil {
+				return rollback(err)
+			}
+			file.BackupPath = backupPath
+		} else if !os.IsNotExist(err) {
+			return rollback(err)
+		}
+		if err := classRenameFile(file.TempPath, file.Path); err != nil {
+			return rollback(fmt.Errorf("commit class file %s: %w", file.Path, err))
+		}
+		file.TempPath = ""
+		file.Committed = true
 	}
-	if closeErr := temp.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		return err
-	}
-	return os.Rename(tempPath, path)
+	return nil
 }

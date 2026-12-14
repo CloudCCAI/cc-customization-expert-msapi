@@ -185,9 +185,15 @@ cloudcc pull classes <id|name|apiName> [projectPath] [--force]
 | `projectPath` | 否 | `string` | 项目根目录；未传时使用当前工作目录 |
 | `--force` | 否 | `flag` | 仅在确认覆盖本地不同 SOURCE 内容时使用 |
 
-CLI 会把线上源码写入 `backend/classes/<ClassName>/<ClassName>.java` 的标准 SOURCE 包装，并原子更新
-`config.json` 中的 ID、名称、API 名、版本和目录信息。若本地 SOURCE 与线上不同，默认拒绝覆盖；审核差异后
-才能显式加 `--force`。成功输出包含类 ID、本地路径、源码 SHA-256 和是否发生覆盖。
+CLI 会把线上源码写入 `backend/classes/<ClassName>/<ClassName>.java` 的标准 SOURCE 包装，并更新
+`config.json` 中的 ID、名称、API 名、版本和目录信息。本地配置中的 ID 只是优先提示：ID 已失效、回包
+缺少真实类记录或身份不一致时，CLI 会继续按区分大小写的精确名称/API 名解析唯一线上 ID，并在成功拉取
+后刷新配置。ID 本身也按原值严格核对，不接受只改变大小写的回包。
+
+写入前会先验证现有 `config.json`；文件损坏或不可读时失败关闭且不改任何本地文件。SOURCE 与配置先在
+同目录成对暂存，再依次提交；任一提交失败会恢复两份旧文件，新建资源失败不会保留半成品目录。
+若本地 SOURCE 与线上不同，默认拒绝覆盖；审核差异后才能显式加 `--force`。成功输出包含类 ID、本地路径、源码
+SHA-256 和是否发生覆盖。
 
 #### 4) 查询自定义类列表（支持条件查询）
 
@@ -238,7 +244,9 @@ cloudcc detail classes <id|name|apiName> [projectPath]
 | `id|name|apiName` | 是 | `string` | ID 直接请求详情；名称/API 名通过分页列表精确解析唯一 ID 后请求详情 |
 | `projectPath` | 否 | `string` | 项目根目录；未传时使用当前工作目录 |
 
-详情接口始终只发送 `{ "id": "..." }`。只含文件夹信息、没有 `data.trigger` 的响应不再视为类详情。
+详情接口始终只发送 `{ "id": "..." }`。每次回包都必须包含与请求 ID 完全一致的 `data.trigger.id`；
+按名称解析时还会区分大小写再次核对类名称/API 名。只含文件夹信息、缺 ID 或身份不一致的响应都不再
+视为类详情。
 历史 `detail classes <name> <id>` 仍兼容，但会给出弃用提示并核对返回类身份。
 
 #### 6) 历史拉取别名

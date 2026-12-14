@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.34"
+const Version = "2.3.35"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -48,8 +48,9 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		}
 		return domaincatalog.WriteDetailWithFormat(stdout, args[0], format)
 	case "changelog":
+		fmt.Fprintln(stderr, "- Custom-class pull hardening treats a local ID as a recoverable hint, revalidates every detail ID and resolved name/API identity, rejects malformed local config without changes, and stages source/config with rollback so failed commits leave no partial resource.")
 		fmt.Fprintln(stderr, "- Report projection correctness now targets MetadataService 1.2.36: mainobjectcolumnid contains only display fields, business row/column groups and explicit totalrecord; structured groups clear unused slots, Matrix axes use native storage direction, and typed commands reject ordered fields[]/CSV mismatches. Run cloudcc doc report devguide.")
-		fmt.Fprintln(stderr, "- Custom-class online pull now uses setup-svc's real contract: list validates ListVO filters and pagination, detail sends ID only, exact name/API-name resolution rejects ambiguity, and pull atomically materializes backend/classes source plus config with local-change protection and explicit --force. pullList remains a deprecated alias.")
+		fmt.Fprintln(stderr, "- Custom-class online pull now uses setup-svc's real contract: list validates ListVO filters and pagination, detail sends ID only, exact name/API-name resolution rejects ambiguity, and pull materializes backend/classes source plus config as a guarded pair with local-change protection and explicit --force. pullList remains a deprecated alias.")
 		fmt.Fprintln(stderr, "- Field persistence now preserves the caller API name in APINAME while deriving server-owned SCHEMEFIELD_NAME as the Locale.ROOT lowercase API name for every field type. Requires MetadataService 1.2.35. Run cloudcc doc fields devguide.")
 		fmt.Fprintln(stderr, "- Opportunity Stage special options now accept the system ISCUSTOM=s marker and legacy false-like standard-field markers only after canonical ID/object/API/type validation, reject explicit custom or unknown markers, and return field-specific identity diagnostics. The add flow remains detail pre-read, patch-special-options plan, then apply. Requires MetadataService 1.2.34. Run cloudcc doc fields devguide.")
 		fmt.Fprintln(stderr, "- Release storage is now bounded: standalone UIAPI distribution is retired, MSAPI and Universal retain only the newest two archive versions, and six-platform binaries are rebuilt into each package without being copied back into the source repository. UIAPI execution remains available through Universal.")
