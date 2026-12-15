@@ -856,8 +856,8 @@ List<Map> cqlQuery(String cql)
 List<CCObject> cqlQuerySafe(String objectApiName, String cql, Map<String, Object> params)
 List<Map> cqlQuerySafe(String cql, Map<String, Object> params)
 
-// 抛出异常版本（需要精确错误信息时）
-List<CCObject> cqlQueryThrowException(String objectApiName, String cql)
+// 抛出异常版本（需要精确错误信息时）；项目 SDK ccopenapi-0.1.4 声明受检异常
+List<CCObject> cqlQueryThrowException(String objectApiName, String cql) throws Exception
 
 // 含日志级别控制
 List<CCObject> cqlQueryWithLogInfo(String objectApiName, String cql, String logLevel)
@@ -889,6 +889,12 @@ List<CCObject> cqlQueryWithLogInfoSafe(
 
 > 注意：只要查询条件包含用户输入、记录 ID、审批上下文 ID 或其他运行时值，优先使用 `cqlQuerySafe`。
 > `Safe` 表示参数绑定安全，不会自动补业务权限、逻辑删除条件或租户业务规则。
+
+> 项目侧异常契约：`ccopenapi-0.1.4.jar` 的 `cqlQueryThrowException(String, String)` 明确声明
+> `throws Exception`。每一个直接调用该方法的方法都必须在本方法内捕获 `Exception`，或者在方法签名中
+> 继续声明 `throws Exception`。调用者外层已有 `try/catch` 不能替代被调用的私有辅助方法自身的声明。
+> `cloudcc validate classes` 使用的生产编译桩没有为这个方法暴露同一声明，因此不能用该命令的通过结果
+> 代替项目 JDK 21 + `ccopenapi-0.1.4.jar` 编译。
 
 **示例**
 
@@ -926,6 +932,39 @@ try {
     );
 } catch (Exception e) {
     System.out.println("CQL 执行失败：" + e.getMessage());
+}
+```
+
+私有辅助方法中的推荐写法：
+
+```java
+private List<CCObject> loadActiveAccounts(CCService ccService) throws Exception {
+    List<CCObject> records = ccService.cqlQueryThrowException(
+        "Account",
+        "SELECT id FROM Account WHERE is_deleted = '0' AND status__c = '启用'"
+    );
+    return records;
+}
+
+public void execute(CCService ccService) {
+    try {
+        List<CCObject> accounts = loadActiveAccounts(ccService);
+        // 处理 accounts
+    } catch (Exception e) {
+        System.out.println("查询客户失败：" + e.getMessage());
+    }
+}
+```
+
+以下写法不能通过项目 SDK 编译：
+
+```java
+// 错误：本方法既没有捕获 Exception，也没有声明 throws Exception。
+private List<CCObject> loadActiveAccounts(CCService ccService) {
+    return ccService.cqlQueryThrowException(
+        "Account",
+        "SELECT id FROM Account WHERE is_deleted = '0' AND status__c = '启用'"
+    );
 }
 ```
 

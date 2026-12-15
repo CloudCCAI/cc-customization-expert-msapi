@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.39"
+const Version = "2.3.40"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -48,6 +48,7 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		}
 		return domaincatalog.WriteDetailWithFormat(stdout, args[0], format)
 	case "changelog":
+		fmt.Fprintln(stderr, "- Project-side code now honors ccopenapi-0.1.4's checked Exception on cqlQueryThrowException: every direct caller must catch or declare it, including private helpers; focused JDK 21 probes verify the SDK bytecode and both positive and negative compilation paths.")
 		fmt.Fprintln(stderr, "- Classes documentation now includes production CCObject summary-value methods and SendEmail checked exceptions, replaces unsafe dynamic query concatenation with cqlQuerySafe binding, and treats ccopenapi as a project compile facade rather than the runtime authority.")
 		fmt.Fprintln(stderr, "- Classes documentation now matches the production cloudcc.jar/cceg.jar compiler contract: 13 CCService parameter mismatches are corrected, ServiceResult uses getErrorMessage/getString without implicit throwing, and UserInfo, SendEmail, CCObject, and cqlQuerySafe coverage is complete.")
 		fmt.Fprintln(stderr, "- Custom-class pull hardening treats a local ID as a recoverable hint, revalidates every detail ID and resolved name/API identity, rejects malformed local config without changes, and stages source/config with rollback so failed commits leave no partial resource.")
