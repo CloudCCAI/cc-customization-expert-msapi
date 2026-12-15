@@ -2818,7 +2818,7 @@ func isHighCodeResourceDomain(value string) bool {
 
 func isCanonicalDomain(value string) bool {
 	switch strings.TrimSpace(value) {
-	case "objects", "fields", "field-dependencies", "lookup-filters", "search-layouts", "compact-layouts", "field-tracking", "ccchat", "mobile-settings", "detail-page-reports", "global-select-lists", "record-types", "layouts", "profiles", "permissions",
+	case "objects", "fields", "field-dependencies", "lookup-filters", "search-layouts", "master-detail-adds", "compact-layouts", "field-tracking", "ccchat", "mobile-settings", "detail-page-reports", "global-select-lists", "record-types", "layouts", "profiles", "permissions",
 		"sharing-rules", "validation-rules", "applications", "menus", "buttons", "roles", "public-groups", "queues", "market-seas", "custom-settings", "dupe-catchers",
 		"single-sign-ons", "identity-providers", "approval-processes", "reports", "dashboards", "object-views", "api-registrars",
 		"fiscal-years", "areas":
@@ -2840,6 +2840,8 @@ func normalizeDomain(value string) string {
 		return "lookup-filters"
 	case "searchLayout", "search-layout", "search_layout", "searchlayouts", "search-layouts":
 		return "search-layouts"
+	case "masterDetailAdd", "master-detail-add", "master_detail_add", "masterdetailadd", "master-detail-adds":
+		return "master-detail-adds"
 	case "fieldTracking", "fieldTrack", "field-tracking", "field_tracking", "fieldtracking":
 		return "field-tracking"
 	case "ccChat", "cc-chat", "cc_chat", "ccchatSetting", "ccchatFeedTracking", "feedTracking", "ccchat-settings", "ccchat-feed-tracking":

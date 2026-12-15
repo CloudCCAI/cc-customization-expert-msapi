@@ -1,4 +1,7 @@
-# cc-customization-expert-msapi v2.3.35-msapi
+# cc-customization-expert-msapi v2.3.37-msapi
+
+`masterDetailAdd` 一级 Domain 通过 MetadataService `1.2.38+` 管理主从录入设置，并提供计划、写后回读和
+补偿回滚。运行 `cloudcc doc masterDetailAdd devguide` 查看完整契约。
 
 自定义类拉取支持失效本地 ID 的区分大小写精确名称/API 名恢复，并严格核对所有详情回包身份。损坏配置失败关闭；
 SOURCE 与配置先成对暂存，提交失败会恢复旧文件且不遗留新建半成品。

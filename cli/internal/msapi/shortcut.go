@@ -54,6 +54,9 @@ var lowCodeShortcutDomains = map[string]string{
 	"searchLayout":           "search-layouts",
 	"search-layout":          "search-layouts",
 	"search-layouts":         "search-layouts",
+	"masterDetailAdd":        "master-detail-adds",
+	"master-detail-add":      "master-detail-adds",
+	"master-detail-adds":     "master-detail-adds",
 	"fieldTracking":          "field-tracking",
 	"fieldTrack":             "field-tracking",
 	"field-tracking":         "field-tracking",
@@ -260,7 +263,7 @@ func IsLowCodeShortcut(action string, resource string) bool {
 		return true
 	}
 	if strings.TrimSpace(action) == "capabilities" {
-		return ok && (domain == "profiles" || domain == "search-layouts" || domain == "roles" || domain == "public-groups" || domain == "mobile-settings" || domain == "queues" || domain == "market-seas" || domain == "email-templates" || domain == "dupe-catchers" || domain == "object-views" || resource == "dashboardFolder" || resource == "dashboard-folder" || resource == "dashboardfolder" || isWorkflowActionDomain(domain))
+		return ok && (domain == "profiles" || domain == "search-layouts" || domain == "master-detail-adds" || domain == "roles" || domain == "public-groups" || domain == "mobile-settings" || domain == "queues" || domain == "market-seas" || domain == "email-templates" || domain == "dupe-catchers" || domain == "object-views" || resource == "dashboardFolder" || resource == "dashboard-folder" || resource == "dashboardfolder" || isWorkflowActionDomain(domain))
 	}
 	if !lowCodeShortcutActions[strings.TrimSpace(action)] {
 		return false
@@ -348,6 +351,9 @@ func HandleLowCodeShortcut(action string, resource string, args []string, stdout
 	}
 	if domain == "search-layouts" && (isShortcutRead(action) || strings.TrimSpace(action) == "candidates" || strings.TrimSpace(action) == "capabilities") {
 		return handleSearchLayoutReadShortcut(action, projectPath, rest, stdout, cwd)
+	}
+	if domain == "master-detail-adds" && (isShortcutRead(action) || strings.TrimSpace(action) == "candidates" || strings.TrimSpace(action) == "capabilities") {
+		return handleMasterDetailAddReadShortcut(action, projectPath, rest, stdout, cwd)
 	}
 	if domain == "field-tracking" && (isShortcutRead(action) || strings.TrimSpace(action) == "candidates") {
 		return handleFieldTrackingReadShortcut(action, projectPath, rest, stdout, cwd)
@@ -722,6 +728,31 @@ func handleSearchLayoutReadShortcut(action string, projectPath string, args []st
 	path := "/metadata/v1/search-layouts?object=" + url.QueryEscape(strings.TrimSpace(args[0]))
 	if action == "capabilities" {
 		path = "/metadata/v1/search-layouts/capabilities?object=" + url.QueryEscape(strings.TrimSpace(args[0]))
+	}
+	return c.getJSON(stdout, path)
+}
+
+func handleMasterDetailAddReadShortcut(action string, projectPath string, args []string, stdout io.Writer, cwd string) error {
+	c, _, err := newClient([]string{projectPath}, cwd)
+	if err != nil {
+		return err
+	}
+	action = strings.TrimSpace(action)
+	if action == "detail" || action == "editInfo" {
+		if len(args) != 2 || strings.TrimSpace(args[0]) == "" || strings.TrimSpace(args[1]) == "" {
+			return fmt.Errorf("cloudcc detail masterDetailAdd <projectPath> <object> <id-or-related-field>")
+		}
+		return c.getJSON(stdout, "/metadata/v1/master-detail-adds/"+url.PathEscape(strings.TrimSpace(args[1]))+
+			"?object="+url.QueryEscape(strings.TrimSpace(args[0])))
+	}
+	if len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+		return fmt.Errorf("cloudcc %s masterDetailAdd <projectPath> <object>", action)
+	}
+	path := "/metadata/v1/master-detail-adds?object=" + url.QueryEscape(strings.TrimSpace(args[0]))
+	if action == "capabilities" {
+		path = "/metadata/v1/master-detail-adds/capabilities?object=" + url.QueryEscape(strings.TrimSpace(args[0]))
+	} else if action == "candidates" {
+		path = "/metadata/v1/master-detail-adds/candidates?object=" + url.QueryEscape(strings.TrimSpace(args[0]))
 	}
 	return c.getJSON(stdout, path)
 }
@@ -3537,6 +3568,45 @@ func shortcutPlanSpec(action string, resource string, args []string) (map[string
 		}
 		body, _, err := shortcutBodySpec(action, resource, args)
 		return body, "update", err
+	}
+	if lowCodeShortcutDomains[strings.TrimSpace(resource)] == "master-detail-adds" {
+		action = strings.TrimSpace(action)
+		switch action {
+		case "create":
+			if len(args) != 1 || !looksLikeJSONArg(args[0]) {
+				return nil, "", fmt.Errorf("cloudcc create masterDetailAdd <projectPath> <@spec.json>")
+			}
+			body, err := parseObject(args[0], "cloudcc create masterDetailAdd")
+			return body, "create", err
+		case "update":
+			if len(args) != 3 || strings.TrimSpace(args[0]) == "" || strings.TrimSpace(args[1]) == "" || !looksLikeJSONArg(args[2]) {
+				return nil, "", fmt.Errorf("cloudcc update masterDetailAdd <projectPath> <object> <id-or-related-field> <@patch.json>")
+			}
+			body, err := parseObject(args[2], "cloudcc update masterDetailAdd")
+			if err != nil {
+				return nil, "", err
+			}
+			body["object"] = strings.TrimSpace(args[0])
+			body["selector"] = strings.TrimSpace(args[1])
+			return body, "update", nil
+		case "delete":
+			if len(args) != 2 || strings.TrimSpace(args[0]) == "" || strings.TrimSpace(args[1]) == "" {
+				return nil, "", fmt.Errorf("cloudcc delete masterDetailAdd <projectPath> <object> <id-or-related-field>")
+			}
+			return map[string]any{"object": strings.TrimSpace(args[0]), "selector": strings.TrimSpace(args[1])}, "delete", nil
+		case "reorder":
+			if len(args) != 2 || strings.TrimSpace(args[0]) == "" || !looksLikeJSONArg(args[1]) {
+				return nil, "", fmt.Errorf("cloudcc reorder masterDetailAdd <projectPath> <object> <@order.json>")
+			}
+			body, err := parseObject(args[1], "cloudcc reorder masterDetailAdd")
+			if err != nil {
+				return nil, "", err
+			}
+			body["object"] = strings.TrimSpace(args[0])
+			return body, "reorder", nil
+		default:
+			return nil, "", fmt.Errorf("unsupported masterDetailAdd write action: %s", action)
+		}
 	}
 	if lowCodeShortcutDomains[strings.TrimSpace(resource)] == "field-tracking" {
 		if strings.TrimSpace(action) == "clear" {

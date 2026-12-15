@@ -1,7 +1,7 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.35-msapi",
-  "releaseDate": "2026-12-14",
+  "version": "2.3.37-msapi",
+  "releaseDate": "2026-12-15",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",
   "platformSupport": {
@@ -104,8 +104,8 @@
         "capability": "msapi.reports.projectionCorrectness",
         "label": "Report display and group projection correctness",
         "introducedInSkillVersion": "2.3.34-msapi",
-        "minimumMetadataServiceVersion": "1.2.36",
-        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.36",
+        "minimumMetadataServiceVersion": "1.2.38",
+        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.38",
         "domains": [
           "reports"
         ],
@@ -1628,6 +1628,7 @@
           "field-dependencies",
           "lookup-filters",
           "search-layouts",
+          "master-detail-adds",
           "compact-layouts",
           "field-tracking",
           "ccchat",
@@ -2357,6 +2358,76 @@
         "documentation": {
           "introduction": "cloudcc doc searchLayout introduction",
           "devguide": "cloudcc doc searchLayout devguide"
+        },
+        "packageAvailability": "enabled"
+      },
+      {
+        "name": "master-detail-adds",
+        "label": "Master-detail input settings",
+        "kind": "resource",
+        "parent": "metadata",
+        "category": "metadata",
+        "aliases": [
+          "masterDetailAdd",
+          "master-detail-add"
+        ],
+        "availability": {
+          "msapi": "enabled",
+          "uiapi": "unavailable",
+          "universal": "requires-msapi"
+        },
+        "minimumBackendVersion": "1.2.38",
+        "routes": [
+          {
+            "provider": "msapi",
+            "backend": "metadata-service",
+            "transport": "msapi",
+            "availability": "enabled"
+          },
+          {
+            "provider": "uiapi",
+            "platform": "lightning",
+            "backend": "setup-svc",
+            "transport": "uiapi",
+            "availability": "unavailable",
+            "reason": "Direct UIAPI adapter is deferred; cross-store plans require audited MetadataService readback and compensation."
+          },
+          {
+            "provider": "uiapi",
+            "platform": "horizontal",
+            "backend": "main-app",
+            "transport": "uiapi",
+            "availability": "unavailable",
+            "reason": "No verified maintained horizontal master-detail input contract."
+          }
+        ],
+        "actions": [
+          "get",
+          "detail",
+          "capabilities",
+          "candidates",
+          "create",
+          "update",
+          "delete",
+          "reorder",
+          "plan",
+          "apply",
+          "changes",
+          "rollback"
+        ],
+        "commands": [
+          "cloudcc get masterDetailAdd <projectPath> <object>",
+          "cloudcc detail masterDetailAdd <projectPath> <object> <id-or-related-field>",
+          "cloudcc capabilities masterDetailAdd <projectPath> <object>",
+          "cloudcc candidates masterDetailAdd <projectPath> <object>",
+          "cloudcc create masterDetailAdd <projectPath> <@spec.json>",
+          "cloudcc update masterDetailAdd <projectPath> <object> <selector> <@patch.json>",
+          "cloudcc delete masterDetailAdd <projectPath> <object> <selector>",
+          "cloudcc reorder masterDetailAdd <projectPath> <object> <@order.json>"
+        ],
+        "documentation": {
+          "introduction": "cloudcc doc platform/masterDetailAdd introduction",
+          "devguide": "cloudcc doc platform/masterDetailAdd devguide"
         },
         "packageAvailability": "enabled"
       },

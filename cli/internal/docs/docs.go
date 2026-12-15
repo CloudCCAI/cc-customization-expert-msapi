@@ -129,6 +129,10 @@ func normalizeModule(module string) (string, error) {
 		strings.EqualFold(module, "search-layouts") {
 		return "platform/searchLayout", nil
 	}
+	if strings.EqualFold(module, "masterDetailAdd") || strings.EqualFold(module, "master-detail-add") ||
+		strings.EqualFold(module, "master-detail-adds") {
+		return "platform/masterDetailAdd", nil
+	}
 	if strings.EqualFold(module, "fieldTracking") || strings.EqualFold(module, "fieldTrack") ||
 		strings.EqualFold(module, "field-tracking") {
 		return "platform/fieldTracking", nil

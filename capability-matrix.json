@@ -1,6 +1,6 @@
 {
   "schemaVersion": "cloudcc-dual-provider-capability-matrix/v1",
-  "releaseBaseline": "2.3.35",
+  "releaseBaseline": "2.3.37",
   "msapiBaseline": {
     "domains": 33,
     "operations": 183,
@@ -42,6 +42,7 @@
     {"id":"field-dependencies","uiapiResource":"fieldDependency","uiapiState":"contract_tested","uiapiOperations":{"create":"contract_tested","update":"contract_tested","delete":"contract_tested","query":"contract_tested","applyGlobalDependency":"contract_tested"}},
     {"id":"lookup-filters","uiapiResource":"lookupFilter","uiapiState":"unsupported","uiapiOperations":{"create":"unsupported","update":"unsupported","delete":"unsupported","query":"unsupported","candidates":"unsupported"}},
     {"id":"search-layouts","uiapiResource":"searchLayout","uiapiState":"unsupported","uiapiOperations":{"query":"unsupported","capabilities":"unsupported","candidates":"unsupported","update":"unsupported"}},
+    {"id":"master-detail-adds","uiapiResource":"masterDetailAdd","uiapiState":"unsupported","uiapiOperations":{"query":"unsupported","detail":"unsupported","capabilities":"unsupported","candidates":"unsupported","create":"unsupported","update":"unsupported","delete":"unsupported","reorder":"unsupported"},"horizontalState":"unsupported_no_verified_contract"},
     {"id":"field-tracking","uiapiResource":"fieldTracking","uiapiState":"contract_tested","uiapiOperations":{"update":"contract_tested","clear":"contract_tested","query":"contract_tested","candidates":"contract_tested"}},
     {"id":"ccchat","uiapiResource":"ccchat","uiapiState":"contract_tested","uiapiOperations":{"settings-read":"contract_tested","settings-update":"contract_tested","feed-tracking-list":"contract_tested","feed-tracking-read":"contract_tested","feed-tracking-candidates":"contract_tested","feed-tracking-update":"contract_tested","feed-tracking-clear":"contract_tested"}},
     {"id":"global-select-lists","uiapiResource":"globalSelectList","uiapiState":"contract_tested","uiapiOperations":{"create":"contract_tested","update":"contract_tested","delete":"contract_tested","query":"contract_tested"}},
