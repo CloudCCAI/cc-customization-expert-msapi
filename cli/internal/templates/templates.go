@@ -35,7 +35,7 @@ var projectFiles = []projectFile{
 	{asset: "assets/cloudcc-cli.config.json", path: "cloudcc-cli.config.json", text: true},
 	{asset: "assets/gitignore", path: ".gitignore", text: true},
 	{asset: "assets/frontend-readme.md", path: "frontend/README.md", text: true},
-	{asset: "assets/lib/ccopenapi-0.1.3.jar", path: "backend/lib/ccopenapi-0.1.3.jar"},
+	{asset: "assets/lib/ccopenapi-0.1.4.jar", path: "backend/lib/ccopenapi-0.1.4.jar"},
 	{asset: "assets/lib/fastjson-1.2.83.jar", path: "backend/lib/fastjson-1.2.83.jar"},
 	{asset: "assets/lib/reflections-0.9.12.jar", path: "backend/lib/reflections-0.9.12.jar"},
 }

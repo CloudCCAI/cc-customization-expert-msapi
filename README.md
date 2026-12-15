@@ -1,4 +1,8 @@
-# cc-customization-expert-msapi v2.3.37-msapi
+# cc-customization-expert-msapi v2.3.38-msapi
+
+Classes 高代码指南现在以生产环境 `cloudcc.jar` / `cceg.jar` 为权威基线，修正 `CCService` 查询、动态消息、
+邮件和视图的 13 处参数差异，并补齐 `UserInfo`、`SendEmail`、`CCObject`、`ServiceResult` 与
+`cqlQuerySafe` 的编译合同。`ccopenapi-0.1.4.jar` 继续作为项目侧编译门面，并与生产包保持签名一致。
 
 `masterDetailAdd` 一级 Domain 通过 MetadataService `1.2.38+` 管理主从录入设置，并提供计划、写后回读和
 补偿回滚。运行 `cloudcc doc masterDetailAdd devguide` 查看完整契约。

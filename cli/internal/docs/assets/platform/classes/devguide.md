@@ -491,6 +491,16 @@ public UserInfo()
 public String getUserId()
 public String getOrgId()
 public String getRoleId()
+public String getProfileId()
+public String getLoginName()
+public String getUserName()
+public String getEmail()
+public String getTimeZone()
+public String getLanguage()
+public String getOrgName()
+public boolean isAdmin()
+public boolean isIspartner()
+public String getDbIndex()
 ```
 
 参数说明：
@@ -500,6 +510,16 @@ public String getRoleId()
 | `getUserId` | 无   | `String` | 当前用户 ID，未设置时返回 `null` |
 | `getOrgId`  | 无   | `String` | 当前组织 ID，未设置时返回 `null` |
 | `getRoleId` | 无   | `String` | 当前角色 ID，未设置时返回 `null` |
+| `getProfileId` | 无 | `String` | 当前用户简档 ID |
+| `getLoginName` | 无 | `String` | 当前用户登录名 |
+| `getUserName` | 无 | `String` | 当前用户姓名 |
+| `getEmail` | 无 | `String` | 当前用户邮箱 |
+| `getTimeZone` | 无 | `String` | 当前用户时区标识 |
+| `getLanguage` | 无 | `String` | 当前用户语言 |
+| `getOrgName` | 无 | `String` | 当前组织名称 |
+| `isAdmin` | 无 | `boolean` | 是否为管理员 |
+| `isIspartner` | 无 | `boolean` | 是否为合作伙伴用户 |
+| `getDbIndex` | 无 | `String` | 当前组织数据库分片索引 |
 
 AI 使用规则：
 
@@ -623,7 +643,7 @@ for (CCObject obj : list) {
 **方法签名**
 
 ```java
-List<CCObject> cqueryNoLang(String objectApiName, String expression, String fields, String ordings)
+List<CCObject> cqueryNoLang(String objectApiName, String expression, String fields)
 ```
 
 **入参说明**
@@ -633,7 +653,6 @@ List<CCObject> cqueryNoLang(String objectApiName, String expression, String fiel
 | `objectApiName` | String | 是 | 对象 API 名称 |
 | `expression` | String | 否 | 查询条件，传 `null` 则查全部。业务代码不得为了查重、存在性、幂等或编号前置判断传 `null`/`1=1` 后循环比对；`cquery*` 结果有平台上限，默认通常为 5000 且可配置，可能导致漏判 |
 | `fields` | String | 否 | 指定返回字段，传 `null` 返回全部字段 |
-| `ordings` | String | 否 | 排序子句，传 `null` 不排序 |
 
 **返回值**
 
@@ -646,8 +665,7 @@ List<CCObject> cqueryNoLang(String objectApiName, String expression, String fiel
 List<CCObject> list = ccService.cqueryNoLang(
     "Account",
     "id = 'a001000001AbCdE'",
-    "id,status__c",
-    null
+    "id,status__c"
 );
 
 // status__c 返回原始 key，如 "Enable" 而非 "启用"
@@ -1919,7 +1937,7 @@ String addMicroPost(String feedType, String linkName, String linkValue,
                     String fileName, String fileType, InputStream fileStream,
                     File file, String bodyType, String body,
                     String targetType, String targetId, String recordId,
-                    String longitude, String latitude, String address,
+                    double longitude, double latitude, String address,
                     String taskIdOrEventId)
 ```
 
@@ -1939,8 +1957,8 @@ String addMicroPost(String feedType, String linkName, String linkValue,
 | `targetType` | String | 是 | 目标类型：`"record"` 关联记录，`"user"` 关联用户 |
 | `targetId` | String | 是 | 目标 ID（记录 ID 或用户 ID） |
 | `recordId` | String | 否 | 关联记录 ID |
-| `longitude` | String | 否 | 经度 |
-| `latitude` | String | 否 | 纬度 |
+| `longitude` | double | 是 | 经度；无定位时使用基础重载 |
+| `latitude` | double | 是 | 纬度；无定位时使用基础重载 |
 | `address` | String | 否 | 地理位置文字描述 |
 | `taskIdOrEventId` | String | 否 | 关联任务或事件 ID |
 
@@ -1981,7 +1999,7 @@ String addMicroComment(String feedid, String fileName, String fileType,
 
 String addMicroComment(String feedid, String fileName, String fileType,
                         InputStream fileStream, String body,
-                        String longitude, String latitude, String address)
+                        Double longitude, Double latitude, String address)
 ```
 
 **入参说明**
@@ -2016,7 +2034,7 @@ String commentId = ccService.addMicroComment(
 
 ```java
 List<Map> getChatters(String queryType, String userId, String feedid,
-                       String recordId, String feedsort, String limit, String skip)
+                       String recordId, String feedsort, int limit, int skip)
 ```
 
 **入参说明**
@@ -2028,8 +2046,8 @@ List<Map> getChatters(String queryType, String userId, String feedid,
 | `feedid` | String | 否 | 过滤指定 Feed（用于获取评论） |
 | `recordId` | String | 否 | 过滤关联指定记录的动态 |
 | `feedsort` | String | 否 | 排序方式，`"asc"` 或 `"desc"` |
-| `limit` | String | 是 | 最多返回条数 |
-| `skip` | String | 是 | 跳过条数（分页偏移） |
+| `limit` | int | 是 | 最多返回条数 |
+| `skip` | int | 是 | 跳过条数（分页偏移） |
 
 **示例**
 
@@ -2040,8 +2058,8 @@ List<Map> chatters = ccService.getChatters(
     null,
     "006000001AbCdE",
     "desc",
-    "10",
-    "0"
+    10,
+    0
 );
 ```
 
@@ -2223,8 +2241,8 @@ List<CCObject> avatars = ccService.cqueryFileField(
 
 ```java
 // 模板邮件
-String sendEmail(String templateId, String toaddress, String ccaddress,
-                 String bcaddress, String relatedid)
+String sendEmail(String templateId, String[] toaddress, String[] ccaddress,
+                 String[] bcaddress, String relatedid)
 
 // 自定义内容（无 CC）
 String sendEmail(String name, String htmlbody, String toaddress, String relatedid)
@@ -2235,18 +2253,18 @@ String sendEmailWithccaddress(String name, String htmlbody, String toaddress,
 
 // 带附件
 String sendEmailWithAttachment(String name, String htmlbody, String toaddress,
-                                String relatedid, Object attachment)
+                                String relatedid, String attachment)
 
 // 完整参数
 String sendEmail(String name, String htmlbody, String toaddress, String relatedid,
-                 String ccaddress, String bccaddress, Object attachment,
+                 String ccaddress, String bccaddress, String attachment,
                  String istrackopen, String singleSend)
 
 // 带 File 附件
-ServiceResult sendEmailWithFile(String content, String subject, String toaddress,
-                                 String ccaddress, String bcaddress,
-                                 List<File> fileList, List<InputStream> inputList,
-                                 List<byte[]> byteList)
+ServiceResult sendEmailWithFile(String content, String subject, String[] toaddress,
+                                 String[] ccaddress, String[] bcaddress,
+                                 List<File> fileList, List<Map> inputList,
+                                 List<Map> byteList) throws Exception
 ```
 
 **入参说明**
@@ -2256,11 +2274,11 @@ ServiceResult sendEmailWithFile(String content, String subject, String toaddress
 | `templateId` | String | 是（模板版） | 邮件模板 ID |
 | `name` | String | 是（自定义版） | 邮件主题 |
 | `htmlbody` | String | 是（自定义版） | 邮件正文（支持 HTML） |
-| `toaddress` | String | 是 | 收件人地址，多个用逗号分隔 |
-| `ccaddress` | String | 否 | 抄送地址，多个用逗号分隔 |
-| `bccaddress` / `bcaddress` | String | 否 | 密送地址 |
+| `toaddress` | String[] / String | 是 | 模板版和 `sendEmailWithFile` 使用数组；自定义内容版使用字符串 |
+| `ccaddress` | String[] / String | 否 | 模板版和 `sendEmailWithFile` 使用数组；自定义内容版使用字符串 |
+| `bccaddress` / `bcaddress` | String[] / String | 否 | 模板版和 `sendEmailWithFile` 使用数组；完整参数版使用字符串 |
 | `relatedid` | String | 否 | 关联记录 ID，邮件将归档到该记录 |
-| `attachment` | Object | 否 | 附件对象 |
+| `attachment` | String | 否 | 附件标识或平台约定的附件字符串 |
 | `istrackopen` | String | 否 | `"true"` 追踪收件人是否开信 |
 | `singleSend` | String | 否 | `"true"` 逐人单独发送（每封邮件只有一个收件人） |
 
@@ -2280,9 +2298,9 @@ String result = ccService.sendEmail(
 
 String result2 = ccService.sendEmail(
     "email_template_id_xxx",
-    "to@example.com",
-    "cc@example.com",
-    "bcc@example.com",
+    new String[]{"to@example.com"},
+    new String[]{"cc@example.com"},
+    new String[]{"bcc@example.com"},
     "lead_id_001"
 );
 
@@ -2309,9 +2327,9 @@ String result3 = ccService.sendEmail(
 
 ```java
 List<Map> queryEmailIn(String startDate, String endDate)
-List<Map> queryEmailIn(List<String> userIds, List<String> emails, String startDate, String endDate)
+List<Map> queryEmailIn(String[] userIds, String[] emails, String startDate, String endDate)
 List<Map> queryEmailOut(String startDate, String endDate)
-List<Map> queryEmail(String incoming, List<String> userIds, List<String> emails, String startDate, String endDate)
+List<Map> queryEmail(String incoming, String[] userIds, String[] emails, String startDate, String endDate)
 ```
 
 **入参说明**
@@ -2320,8 +2338,8 @@ List<Map> queryEmail(String incoming, List<String> userIds, List<String> emails,
 |--------|------|------|------|
 | `startDate` | String | 是 | 开始时间，格式 `"yyyy-MM-dd"` |
 | `endDate` | String | 是 | 结束时间，格式 `"yyyy-MM-dd"` |
-| `userIds` | List<String> | 否 | 过滤指定用户 ID 列表 |
-| `emails` | List<String> | 否 | 过滤指定邮件地址列表 |
+| `userIds` | String[] | 否 | 过滤指定用户 ID 数组 |
+| `emails` | String[] | 否 | 过滤指定邮件地址数组 |
 | `incoming` | String | 是 | `"1"` 收件，`"0"` 发件 |
 
 **示例**
@@ -2369,7 +2387,7 @@ views.forEach(v -> System.out.println(v.get("id") + " - " + v.get("name")));
 
 ```java
 Map queryByViewId(String viewId, String pages, String pageSize,
-                   String sort, String dir, String keyWord, String fieldApis)
+                   String sort, String dir, String keyWord, List<String> fieldApis)
 ```
 
 **入参说明**
@@ -2382,7 +2400,7 @@ Map queryByViewId(String viewId, String pages, String pageSize,
 | `sort` | String | 否 | 排序字段 API 名 |
 | `dir` | String | 否 | 排序方向：`"ASC"` 或 `"DESC"` |
 | `keyWord` | String | 否 | 搜索关键词 |
-| `fieldApis` | String | 否 | 指定返回字段，逗号分隔 |
+| `fieldApis` | List<String> | 否 | 指定返回字段 API 名列表 |
 
 **返回值**
 
@@ -2395,7 +2413,7 @@ Map result = ccService.queryByViewId(
     "view_id_001",
     "1", "20",
     "createdate", "DESC",
-    null, null
+    null, Arrays.asList("id", "name__c")
 );
 
 long total = (long) result.get("total");
@@ -2414,10 +2432,10 @@ List<CCObject> list = (List<CCObject>) result.get("list");
 
 ```java
 Map searchByViewId(String viewId, String pages, String pageSize, String sort,
-                    String dir, String keyword, String fieldApis, String expression)
+                    String dir, String keyword, List<String> fieldApis, String expression)
 
 Map searchByViewId(String objid, String viewId, String pages, String pageSize,
-                    String sort, String dir, String keyword, String fieldApis,
+                    String sort, String dir, String keyword, List<String> fieldApis,
                     String expression)
 ```
 
@@ -2428,7 +2446,7 @@ Map result = ccService.searchByViewId(
     "view_id_001",
     "1", "20", "createdate", "DESC",
     "张三",
-    "id,name__c",
+    Arrays.asList("id", "name__c"),
     "status__c='启用'"
 );
 ```

@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.37"
+const Version = "2.3.38"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -48,6 +48,7 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		}
 		return domaincatalog.WriteDetailWithFormat(stdout, args[0], format)
 	case "changelog":
+		fmt.Fprintln(stderr, "- Classes documentation now matches the production cloudcc.jar/cceg.jar compiler contract: 13 CCService parameter mismatches are corrected, ServiceResult uses getErrorMessage/getString without implicit throwing, and UserInfo, SendEmail, CCObject, and cqlQuerySafe coverage is complete.")
 		fmt.Fprintln(stderr, "- Custom-class pull hardening treats a local ID as a recoverable hint, revalidates every detail ID and resolved name/API identity, rejects malformed local config without changes, and stages source/config with rollback so failed commits leave no partial resource.")
 		fmt.Fprintln(stderr, "- Report projection correctness now targets MetadataService 1.2.36: mainobjectcolumnid contains only display fields, business row/column groups and explicit totalrecord; structured groups clear unused slots, Matrix axes use native storage direction, and typed commands reject ordered fields[]/CSV mismatches. Run cloudcc doc report devguide.")
 		fmt.Fprintln(stderr, "- masterDetailAdd now targets MetadataService 1.2.38: semantic readback ignores policy-only fields, delete rollback survives regenerated internal IDs, and detail reads use one stable list snapshot. Run cloudcc doc masterDetailAdd devguide.")
