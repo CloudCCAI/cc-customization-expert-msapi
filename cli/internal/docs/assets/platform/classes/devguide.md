@@ -455,6 +455,8 @@ public CCObject(String ccobj, String isShared)
 ```java
 public String getObjectApiName()
 public String put(String apiName, String value)
+public void putSumValue(String apiName, String value)
+public Object getSumValue(String apiName)
 ```
 
 参数说明：
@@ -463,6 +465,9 @@ public String put(String apiName, String value)
 | ----- | --------- | -------- | ---- | ------------ |
 | `put` | `apiName` | `String` | 是   | 字段 APIName |
 | `put` | `value`   | `String` | 是   | 字段值       |
+| `putSumValue` | `apiName` | `String` | 是 | 汇总字段 APIName，不含额外前缀 |
+| `putSumValue` | `value` | `String` | 是 | 汇总值 |
+| `getSumValue` | `apiName` | `String` | 是 | 汇总字段 APIName；返回对应汇总值 |
 
 AI 使用规则：
 
@@ -529,7 +534,62 @@ AI 使用规则：
 - 如果需要官方页未列出的 `UserInfo`
   方法，先去当前仓库搜索已有用法，再决定是否复用
 
-### 6.3 CCService 详细说明
+### 6.3 SendEmail 详细说明
+
+`SendEmail` 的完整类名是
+`com.g3cloud.platform.common.service.emailservice.SendEmail`，用于在触发器或自定义类中发送邮件。
+
+#### 6.3.1 构造方法
+
+```java
+public SendEmail(UserInfo userInfo)
+```
+
+#### 6.3.2 常用方法
+
+```java
+public boolean sendMailFromSystem(
+    String[] toAddress,
+    String[] ccAddress,
+    String[] bccAddress,
+    String subject,
+    String content,
+    boolean isText
+)
+
+public ServiceResult sendEmailNew(
+    String emailtemplateid,
+    String[] toaddress,
+    String[] ccaddress,
+    String[] bcaddress,
+    String id
+) throws Exception
+```
+
+`sendMailFromSystem` 直接发送主题和正文；`isText=true` 表示纯文本，`false` 表示 HTML。
+`sendEmailNew` 使用邮件模板和关联记录合并模板变量。后者声明了受检异常，调用方法必须显式
+`throws Exception` 或捕获异常。
+
+```java
+public ServiceResult sendOrderDoneMail(UserInfo userInfo) throws Exception {
+    SendEmail sendEmail = new SendEmail(userInfo);
+    return sendEmail.sendEmailNew(
+        "TPL_ORDER_DONE",
+        new String[]{"user@example.com"},
+        new String[0],
+        new String[0],
+        "a252025B79C1B99R62Nf"
+    );
+}
+```
+
+AI 使用规则：
+
+- 地址参数使用 `String[]`，没有抄送或密送时传 `new String[0]`
+- 模板邮件必须处理 `sendEmailNew` 的 `Exception`，不要生成无法通过离线编译的裸调用
+- 返回 `ServiceResult` 时按本章标准方法判断结果，不使用未提供的 `getId()` 或 `getMessage()`
+
+### 6.4 CCService 详细说明
 ## 第1章 数据查询 API
 
 ---
@@ -2800,16 +2860,19 @@ String newId = result.getString("id");
 ### A.7 CQL 查询安全注意事项
 
 ```java
-String name = userInput;
-List<CCObject> list = ccService.cquery(
-    "Account",
-    "name__c = '" + name.replace("'", "\\'") + "'"
-);
+Map<String, Object> params = new HashMap<String, Object>();
+params.put("name", userInput);
 
-List<CCObject> list2 = ccService.cqueryByFields(
-    "Account", "name__c = '" + name + "'", "id,name__c"
+List<CCObject> list = ccService.cqlQuerySafe(
+    "Account",
+    "SELECT id, name__c FROM Account " +
+    "WHERE is_deleted = '0' AND name__c = #bind($name)",
+    params
 );
 ```
+
+不要通过替换引号或字符串拼接处理用户输入。参数键必须与 `#bind($key)` 中的 `key` 对应；
+占位符外不加引号。`Safe` 只负责参数绑定，权限和逻辑删除条件仍由业务代码明确处理。
 
 ## 7. 代码结构规范
 
@@ -3216,7 +3279,14 @@ public class XxxService {
     }
 
     private List<CCObject> queryData(String recordId) throws Exception {
-        return cs.cquery("ObjectApiName", "id = '" + recordId + "'", null);
+        Map<String, Object> params = new HashMap<String, Object>();
+        params.put("recordId", recordId);
+        return cs.cqlQuerySafe(
+            "ObjectApiName",
+            "SELECT id FROM ObjectApiName " +
+            "WHERE is_deleted = '0' AND id = #bind($recordId)",
+            params
+        );
     }
 
     private Map<String, Object> calculate(List<CCObject> records) {
