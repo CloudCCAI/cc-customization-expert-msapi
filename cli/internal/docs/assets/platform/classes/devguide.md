@@ -27,6 +27,19 @@
 
 ## 2. 自包含编译与发布链路
 
+### 2.1 编码前先查询高代码能力
+
+AI 或开发者在写自定义类之前，必须先查询当前技能编译包已经验证的 JAR、版本、开放类型和常用方法：
+
+```bash
+cloudcc capabilities highcode <projectPath> --resource classes
+cloudcc capabilities highcode <projectPath> excel --resource classes
+```
+
+不带关键字时返回完整的 30 个 JAR 清单及 SHA-256；带 `excel`、`json`、`xml`、`pdf` 等关键字时只返回相关库、类型和方法。结果同时说明自定义类可显式 `import`，并列出 `FagTemplate` 已自动导入的类型。
+
+该目录的事实源是技能包内经过完整性校验的真实 `cceg.jar`、cclib 与编译依赖，不是仅凭本地 SDK 推测；它也不是目标租户的实时扫描。目标服务端是否具备完全相同的运行依赖，最终仍以发布前的 setup-svc 远程 validate 为准。Fastjson 不属于可用二开能力，当前动态编译链路不支持，禁止在自定义类中使用。
+
 CloudCC 自定义类不是普通 Maven 项目。技能已经把平台编译所需的 `cceg.jar`、cclib 和主要第三方依赖固化到 `assets/class-compiler/WEB-INF`，开发者不需要也不应获取 `setup-svc`、`main-svc` 或 CloudCC 平台源码。
 
 `cloudcc validate classes` 的本地链路是：

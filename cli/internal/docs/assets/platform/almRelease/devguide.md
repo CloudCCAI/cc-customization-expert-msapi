@@ -63,6 +63,16 @@ project/
 
 ### 5. 高代码发布
 
+写 classes、triggers 或 timer 之前，先查询随真实 `cceg.jar` 技能编译包验证过的依赖、版本和源码上下文：
+
+```bash
+cloudcc capabilities highcode <projectPath> --resource classes
+cloudcc capabilities highcode <projectPath> --resource triggers
+cloudcc capabilities highcode <projectPath> --resource timer
+```
+
+需要处理 Excel 等具体能力时，在项目路径后增加关键字，例如 `excel`。该清单用于编码前选型，不代表目标服务端实时状态；远程 validate 仍是发布门禁。Fastjson 因动态编译不支持，不作为二开能力开放。
+
 按能力选择命令：
 
 ```bash

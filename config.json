@@ -1,7 +1,7 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.40-msapi",
-  "releaseDate": "2026-12-15",
+  "version": "2.3.42-msapi",
+  "releaseDate": "2026-12-16",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",
   "platformSupport": {
@@ -1828,6 +1828,7 @@
         },
         "documentationCommand": "cloudcc doc platform/highcode introduction",
         "actions": [
+          "capabilities",
           "create",
           "validate",
           "publish",
@@ -1835,7 +1836,7 @@
           "detail",
           "delete"
         ],
-        "actionSemantics": "union-of-child-resources",
+        "actionSemantics": "child-resource actions plus packaged-compiler capability discovery",
         "resources": [
           "classes",
           "triggers",
@@ -4467,6 +4468,7 @@
           }
         ],
         "actions": [
+          "capabilities",
           "create",
           "format",
           "doctor",
@@ -4478,6 +4480,7 @@
           "delete"
         ],
         "commands": [
+          "cloudcc capabilities highcode [projectPath] [keyword] --resource classes",
           "cloudcc create classes <ClassName> [projectPath]",
           "cloudcc format classes <ClassName> [projectPath] --check|--write",
           "cloudcc doctor classes [projectPath]",
@@ -4525,6 +4528,7 @@
           }
         ],
         "actions": [
+          "capabilities",
           "create",
           "format",
           "validate",
@@ -4534,6 +4538,7 @@
           "delete"
         ],
         "commands": [
+          "cloudcc capabilities highcode [projectPath] [keyword] --resource triggers",
           "cloudcc create trigger <objectApi/TriggerName> [projectPath]",
           "cloudcc format trigger <objectApi/TriggerName> [projectPath] --check|--write",
           "cloudcc publish trigger <objectApi/TriggerName> [projectPath]"
@@ -4575,6 +4580,7 @@
           }
         ],
         "actions": [
+          "capabilities",
           "create",
           "format",
           "validate",
@@ -4584,6 +4590,7 @@
           "delete"
         ],
         "commands": [
+          "cloudcc capabilities highcode [projectPath] [keyword] --resource timer",
           "cloudcc create timer <TimerName> [projectPath]",
           "cloudcc format timer <TimerName> [projectPath] --check|--write",
           "cloudcc publish timer <TimerName> [projectPath]"

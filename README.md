@@ -1,4 +1,10 @@
-# cc-customization-expert-msapi v2.3.40-msapi
+# cc-customization-expert-msapi v2.3.42-msapi
+
+编码前先运行 `cloudcc capabilities highcode [projectPath] [keyword] --resource classes|triggers|timer`，查询随真实
+`cceg.jar` 编译包验证过的 JAR/版本、开放类型与方法、自动导入及源码上下文差异。该清单不是目标租户实时
+扫描，发布前仍以 setup-svc 远程 validate 为准；Fastjson 因动态编译不支持，不作为二开能力开放。
+命令会在帮助、Domain、三类 devguide、创建输出和生成源码注释中主动提示；定时类按真实 PeakTemplate
+作为与触发器类似的方法体片段处理，SOURCE 不能写 import。
 
 Classes 高代码指南现在以生产环境 `cloudcc.jar` / `cceg.jar` 为权威基线，修正 `CCService` 查询、动态消息、
 邮件和视图的 13 处参数差异，并补齐 `UserInfo`、`SendEmail`、`CCObject`、`ServiceResult` 与

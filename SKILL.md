@@ -1,12 +1,21 @@
 ---
 name: cc-customization-expert-msapi
-version: 2.3.40-msapi
+version: 2.3.42-msapi
 description: "CloudCC CRM/PaaS 实施与开发的 Go 离线技能。Strict MetadataService package: low-code operations require MetadataService."
 ---
 
-# CloudCC CRM 实施专家技能 MSAPI v2.3.40-msapi
+# CloudCC CRM 实施专家技能 MSAPI v2.3.42-msapi
 
-当前技能版本：`2.3.40-msapi`。分发名：`cc-customization-expert-msapi`。
+当前技能版本：`2.3.42-msapi`。分发名：`cc-customization-expert-msapi`。
+
+- AI 编写自定义类、触发器或定时类前必须先运行
+  `cloudcc capabilities highcode [projectPath] [keyword] --resource classes|triggers|timer`。该命令从经过完整性校验的
+  真实 `cceg.jar` 编译包返回 JAR/版本、开放类型与方法、自动导入和源码上下文差异；它不是目标租户实时
+  扫描，发布前仍以 setup-svc 远程 validate 为准。Fastjson 因动态编译不支持，不作为二开能力开放。
+
+- 能力命令必须在 `cloudcc --help`、`cloudcc domain classes|trigger|timer`、三类 devguide、资源创建输出和
+  生成源码注释中主动提示。定时类按真实 `PeakTemplate` 合同处理为与触发器类似的方法体片段：SOURCE
+  不能写 import，可使用 `userInfo`、`cclogger` 和继承的 `CCService`。
 
 - Classes 高代码指南以生产环境 `cloudcc.jar` / `cceg.jar` 为编译基线，修正 `CCService` 查询、动态消息、
   邮件和视图的 13 处参数差异，并补齐 `UserInfo`、`SendEmail`、`CCObject`、`ServiceResult` 与

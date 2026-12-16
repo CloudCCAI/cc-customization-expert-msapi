@@ -479,6 +479,7 @@ func renderLocalClassSource(name string, source string) string {
 	}
 	return "package classes." + name + ";\n\nimport com.cloudcc.core.*;\n\n" +
 		"// Local editor package only; CloudCC injects the runtime package and imports at publish time.\n" +
+		"// Before editing SOURCE, run: cloudcc capabilities highcode <projectPath> --resource classes\n" +
 		"// @SOURCE_CONTENT_START\n" + source + "// @SOURCE_CONTENT_END\n"
 }
 

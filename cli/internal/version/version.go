@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.40"
+const Version = "2.3.42"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -48,6 +48,8 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		}
 		return domaincatalog.WriteDetailWithFormat(stdout, args[0], format)
 	case "changelog":
+		fmt.Fprintln(stderr, "- High-code capability discovery now includes timer using the real cceg PeakTemplate method-body contract and is proactively surfaced by help, class/trigger/timer Domain commands, devguides, create output, and generated source hints. Run cloudcc capabilities highcode [projectPath] [keyword] --resource classes|triggers|timer before editing SOURCE.")
+		fmt.Fprintln(stderr, "- High-code capability discovery now reports the integrity-checked cceg compiler's JAR versions, supported libraries, public types and common methods, plus the different class and trigger import/context rules. Run cloudcc capabilities highcode [projectPath] [keyword] --resource classes|triggers before generating code; target remote validation remains final, and Fastjson is excluded because dynamic compilation does not support it.")
 		fmt.Fprintln(stderr, "- Project-side code now honors ccopenapi-0.1.4's checked Exception on cqlQueryThrowException: every direct caller must catch or declare it, including private helpers; focused JDK 21 probes verify the SDK bytecode and both positive and negative compilation paths.")
 		fmt.Fprintln(stderr, "- Classes documentation now includes production CCObject summary-value methods and SendEmail checked exceptions, replaces unsafe dynamic query concatenation with cqlQuerySafe binding, and treats ccopenapi as a project compile facade rather than the runtime authority.")
 		fmt.Fprintln(stderr, "- Classes documentation now matches the production cloudcc.jar/cceg.jar compiler contract: 13 CCService parameter mismatches are corrected, ServiceResult uses getErrorMessage/getString without implicit throwing, and UserInfo, SendEmail, CCObject, and cqlQuerySafe coverage is complete.")
@@ -432,6 +434,7 @@ func Help(stdout io.Writer, stderr io.Writer) int {
 	fmt.Fprintln(stdout, "    horizontal options: [--main-app-url <url>] [--username <name>] [--language <lang>] [--metadata-service-url <url>] [--execution-mode auto|msapi|uiapi]")
 	fmt.Fprintln(stdout, "  cloudcc format <classes|trigger|timer> <name> [projectPath] [--check|--write]")
 	fmt.Fprintln(stdout, "  cloudcc format highcode [projectPath] --check")
+	fmt.Fprintln(stdout, "  cloudcc capabilities highcode [projectPath] [keyword] [--resource classes|triggers|timer]")
 	fmt.Fprintln(stdout, "  Normal business-data operations (standard CRM and custom objects):")
 	fmt.Fprintln(stdout, "  cloudcc doc platform/openapi introduction|devguide")
 	fmt.Fprintln(stdout, "  cloudcc <query|pageQuery|create|update|delete|upsert> openapi <projectPath> <bodyJson|@file>")

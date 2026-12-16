@@ -13,6 +13,19 @@
 
 本文档中的 `CCService`、`DevLogger` 和 `UserInfo` 使用平台提供的类型名，示例不依赖具体包路径。
 
+定时类编码前必须先查询其专用能力视图：
+
+```bash
+cloudcc capabilities highcode <projectPath> --resource timer
+cloudcc capabilities highcode <projectPath> excel --resource timer
+```
+
+结果来自经过 SHA-256 完整性校验的真实 `cceg.jar` 编译包，并按实际 `PeakTemplate` 列出自动导入、
+`userInfo`、`cclogger`、继承的 `CCService` 和可见类型。定时类与触发器相似：发布的 SOURCE 是平台包装的
+方法体片段，不能自行写 `import` 或声明命名类型；未自动导入但在编译 classpath 中的类型只能使用完整类名。
+该目录不是目标租户实时扫描，发布前仍以 setup-svc 远程 validate 为准。Fastjson 不属于可用二开能力，
+当前动态编译链路不支持。
+
 - 一个定时任务对应一个定时器类
 - 创建定时器时，推荐使用自动创建自定义类模式：`cloudcc create timer <name> true`
 - 发业务逻辑需要在创建的自定义类中实现

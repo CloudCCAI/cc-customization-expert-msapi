@@ -13,6 +13,15 @@
 
 本文档中的 `CCService`、`DevLogger` 和 `UserInfo` 使用平台提供的类型名，示例不依赖具体包路径。
 
+触发器编码前必须先查询其专用能力视图：
+
+```bash
+cloudcc capabilities highcode <projectPath> --resource triggers
+cloudcc capabilities highcode <projectPath> excel --resource triggers
+```
+
+结果来自经过 SHA-256 完整性校验的真实 `cceg.jar` 编译包，会分别列出普通触发器和批量触发器的自动导入、注入变量、继承类型、可见库及方法。触发器 SOURCE 是平台包装的方法体片段，不能自行写 `import` 或声明命名类型；这与自定义类可提交完整顶级类、可显式导入类型的规则不同。该目录不是目标租户实时扫描，发布前仍以 setup-svc 远程 validate 为准。Fastjson 不属于可用二开能力，当前动态编译链路不支持。
+
 - 一个对象的一个触发时机，只创建一个触发器
 - 创建本地触发器骨架主用：`cloudcc create trigger <objectApi/TriggerName> [projectPath]`，例如 `cloudcc create trigger Account/AccountBeforeUpdate .`，生成 `backend/triggers/Account/AccountBeforeUpdate/`，并将 `Account` 写入 `config.json.schemetableName`。扁平 `<TriggerName>` 仅作为兼容入口。目录只用于本地组织，不能作为对象绑定事实源。
 - 直接保存线上元数据使用：`cloudcc create trigger <projectPath> <triggerJson|@file>`。

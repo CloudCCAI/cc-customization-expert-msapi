@@ -424,6 +424,9 @@ func Handle(action string, resource string, args []string, stdout io.Writer, std
 		if action == "format" {
 			return handleJavaFormat(resource, args, stdout, cwd)
 		}
+		if action == "capabilities" || action == "capability" {
+			return handleHighcodeCapabilities(args, stdout, cwd)
+		}
 		return fmt.Errorf("unsupported highcode action: %s", action)
 	case "config":
 		return handleConfig(action, args, stdout, cwd)
@@ -3122,7 +3125,7 @@ func createJavaResource(dir string, resource string, args []string, stderr io.Wr
 	classSource := fmt.Sprintf("public class %s {\n    private final UserInfo userInfo;\n    private final CCService cs;\n    private final DevLogger logger;\n\n    public %s(UserInfo userInfo) {\n        this(userInfo, new CCService(userInfo));\n    }\n\n    public %s(UserInfo userInfo, CCService cs) {\n        this.userInfo = userInfo;\n        this.cs = cs;\n        this.logger = new DevLogger(userInfo);\n    }\n\n    public Object execute() {\n        logger.devLogInfo(\"%s.execute start\");\n        // TODO: implement business logic\n        return null;\n    }\n}", name, name, name, name)
 	source := renderLocalClassSource(name, classSource)
 	if resource == "timer" {
-		source = fmt.Sprintf("package schedule.%s;\n\nimport com.cloudcc.core.*;\n\npublic class %s extends CCSchedule {\n    private final UserInfo userInfo;\n    private final DevLogger cclogger;\n\n    public %s() {\n        this.userInfo = new UserInfo();\n        this.cclogger = new DevLogger(userInfo);\n        // @SOURCE_CONTENT_START\n        cclogger.devLogInfo(\"%s timer start\");\n        // TODO: implement schedule logic\n        // @SOURCE_CONTENT_END\n    }\n}\n", name, name, name, name)
+		source = fmt.Sprintf("package schedule.%s;\n\nimport com.cloudcc.core.*;\n\npublic class %s extends CCSchedule {\n    private final UserInfo userInfo;\n    private final DevLogger cclogger;\n\n    public %s() {\n        this.userInfo = new UserInfo();\n        this.cclogger = new DevLogger(userInfo);\n        // Before editing SOURCE, run: cloudcc capabilities highcode <projectPath> --resource timer\n        // @SOURCE_CONTENT_START\n        cclogger.devLogInfo(\"%s timer start\");\n        // TODO: implement schedule logic\n        // @SOURCE_CONTENT_END\n    }\n}\n", name, name, name, name)
 	}
 	if err := os.WriteFile(filepath.Join(target, name+".java"), []byte(source), 0644); err != nil {
 		return err
@@ -3131,6 +3134,9 @@ func createJavaResource(dir string, resource string, args []string, stderr io.Wr
 	_ = os.WriteFile(filepath.Join(target, name+"Test.java"), []byte(test), 0644)
 	_ = jsonx.WriteObjectFile(filepath.Join(target, "config.json"), map[string]any{"name": name, "version": highCodeDefaultVersion, "interface": true})
 	fmt.Fprintf(stderr, "Created %s resource: %s\n", resource, target)
+	if resource == "classes" || resource == "timer" {
+		fmt.Fprintf(stderr, "Before editing SOURCE, run: cloudcc capabilities highcode <projectPath> --resource %s\n", resource)
+	}
 	return nil
 }
 

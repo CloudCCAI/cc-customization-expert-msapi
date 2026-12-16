@@ -1,0 +1,211 @@
+{
+  "schemaVersion": "cloudcc-highcode-capabilities/v1",
+  "catalogVersion": 1,
+  "authority": {
+    "kind": "packaged-compiler",
+    "description": "The catalog describes the integrity-checked cceg/FagTemplate compiler bundled with this skill.",
+    "liveTarget": false,
+    "finalValidation": "Target setup-svc remote validation remains authoritative before publish."
+  },
+  "libraries": [
+    {
+      "id": "cloudcc-platform-sdk",
+      "name": "CloudCC platform SDK",
+      "artifacts": ["cloudcc.jar", "cceg.jar", "application.jar"],
+      "packages": ["com.g3cloud.common.*", "com.g3cloud.platform.*", "com.g3cloud.util.*", "com.cloudcc.core.*"],
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "supported",
+      "description": "CloudCC business data, user context, logging, remote API, mail and trigger compiler APIs.",
+      "notes": ["Use the documented public types only; platform action, service implementation and cache packages are internal."]
+    },
+    {
+      "id": "apache-poi",
+      "name": "Apache POI",
+      "keywords": ["excel", "xls", "xlsx", "spreadsheet", "workbook"],
+      "artifacts": ["poi-4.1.1.jar", "poi-ooxml-4.1.1.jar"],
+      "packages": ["org.apache.poi.hssf.*", "org.apache.poi.ss.*", "org.apache.poi.xssf.*"],
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "compatible",
+      "description": "Excel processing library. HSSF handles legacy .xls files; XSSF handles .xlsx files.",
+      "notes": ["The packaged compiler contains POI 4.1.1. XSSF has additional transitive dependencies, so target remote validation is mandatory before relying on an OOXML path."]
+    },
+    {
+      "id": "jackson",
+      "name": "Jackson",
+      "keywords": ["json", "serialization", "deserialization"],
+      "artifacts": ["jackson-core-2.19.2.jar", "jackson-databind-2.19.2.jar"],
+      "packages": ["com.fasterxml.jackson.core.*", "com.fasterxml.jackson.databind.*"],
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "compatible",
+      "description": "JSON streaming and data-binding APIs present in the packaged compiler.",
+      "notes": ["Prefer Map and List for CloudCC business values; validate target availability before using Jackson-specific APIs."]
+    },
+    {
+      "id": "dom4j",
+      "name": "DOM4J",
+      "keywords": ["xml", "dom"],
+      "artifacts": ["dom4j-2.1.3.jar"],
+      "packages": ["org.dom4j.*"],
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "compatible",
+      "description": "XML document creation and parsing APIs."
+    },
+    {
+      "id": "itext",
+      "name": "iText 5",
+      "keywords": ["pdf", "document"],
+      "artifacts": ["itextpdf-5.5.13.3.jar"],
+      "packages": ["com.itextpdf.text.*"],
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "compatible",
+      "description": "PDF document generation APIs present in the packaged compiler."
+    },
+    {
+      "id": "thrift",
+      "name": "Apache Thrift",
+      "keywords": ["rpc", "thrift"],
+      "artifacts": ["libthrift-0.17.0.jar"],
+      "packages": ["org.apache.thrift.*"],
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "compatible",
+      "description": "Thrift protocol, transport, server and asynchronous APIs automatically imported by current templates."
+    },
+    {
+      "id": "pinyin4j",
+      "name": "Pinyin4j",
+      "keywords": ["pinyin", "chinese"],
+      "artifacts": ["pinyin4j_2_5_0.jar"],
+      "packages": ["net.sourceforge.pinyin4j.*"],
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "compatible",
+      "description": "Chinese character to Pinyin conversion utilities."
+    }
+  ],
+  "types": [
+    {
+      "className": "com.g3cloud.platform.object.service.CCService",
+      "library": "cloudcc-platform-sdk",
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "supported",
+      "description": "Current-user business data service used for object queries and mutations.",
+      "constructors": ["CCService(UserInfo userInfo)"],
+      "commonMethods": ["cquery(String objectApiName, String expression)", "cqueryByFields(String objectApiName, String expression, String fields)", "cqlQuerySafe(String cql, Map params)", "pagedQuery(String objectApiName, String expression, String page, String pageSize, String useCount, String fields)"]
+    },
+    {
+      "className": "com.g3cloud.platform.object.CCObject",
+      "library": "cloudcc-platform-sdk",
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "supported",
+      "description": "CloudCC business object value container.",
+      "commonMethods": ["get(String fieldApiName)", "put(String fieldApiName, Object value)", "getSumValue(String fieldApiName)", "putSumValue(String fieldApiName, Object value)"]
+    },
+    {
+      "className": "com.g3cloud.common.UserInfo",
+      "library": "cloudcc-platform-sdk",
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "supported",
+      "description": "Current tenant and execution-user context passed into custom code.",
+      "commonMethods": ["getUserId()", "getOrgId()", "getDbIndex()", "getLanguage()", "getTimeZone()"]
+    },
+    {
+      "className": "com.cloudcc.core.service.ServiceResult",
+      "library": "cloudcc-platform-sdk",
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "supported",
+      "description": "Structured platform operation and trigger result.",
+      "commonMethods": ["isSuccess()", "setSuccess(boolean success)", "getErrorMessage()", "getString(String key)", "put(String key, Object value)"]
+    },
+    {
+      "className": "com.g3cloud.platform.object.remote.CCRemoteClient",
+      "library": "cloudcc-platform-sdk",
+      "availableIn": ["classes", "timer"],
+      "developmentStatus": "supported",
+      "description": "Calls an ACTIVE API Registrar entry by apiCode from a custom class.",
+      "notes": ["Do not hard-code external URLs. Triggers should delegate remote calls to a custom class."]
+    },
+    {
+      "className": "com.g3cloud.platform.common.service.emailservice.SendEmail",
+      "library": "cloudcc-platform-sdk",
+      "availableIn": ["classes", "timer"],
+      "developmentStatus": "supported",
+      "description": "Platform email service for custom classes.",
+      "notes": ["sendEmailNew declares a checked exception; callers must catch or declare it."]
+    },
+    {
+      "className": "com.cloudcc.cclog.DevLogger",
+      "library": "cloudcc-platform-sdk",
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "supported",
+      "description": "Current-user development logger.",
+      "constructors": ["DevLogger(UserInfo userInfo)"],
+      "commonMethods": ["devLogInfo(String message)", "devLogError(String message)"]
+    },
+    {
+      "className": "org.apache.poi.hssf.usermodel.HSSFWorkbook",
+      "library": "apache-poi",
+      "keywords": ["excel", "xls", "workbook"],
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "compatible",
+      "description": "Reads and writes legacy Excel .xls workbooks.",
+      "constructors": ["HSSFWorkbook()", "HSSFWorkbook(InputStream input)"],
+      "commonMethods": ["createSheet(String name)", "getSheetAt(int index)", "write(OutputStream output)", "close()"]
+    },
+    {
+      "className": "org.apache.poi.xssf.usermodel.XSSFWorkbook",
+      "library": "apache-poi",
+      "keywords": ["excel", "xlsx", "workbook"],
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "compatible",
+      "description": "Reads and writes Excel .xlsx workbooks.",
+      "constructors": ["XSSFWorkbook()", "XSSFWorkbook(InputStream input)"],
+      "commonMethods": ["createSheet(String name)", "getSheetAt(int index)", "write(OutputStream output)", "close()"],
+      "notes": ["OOXML transitive dependencies are not complete in the packaged 30-JAR set; require target remote validation before use."]
+    },
+    {
+      "className": "org.dom4j.DocumentHelper",
+      "library": "dom4j",
+      "keywords": ["xml", "dom"],
+      "availableIn": ["classes", "triggers", "timer"],
+      "developmentStatus": "compatible",
+      "description": "Creates and parses DOM4J documents.",
+      "commonMethods": ["createDocument()", "parseText(String text)"]
+    }
+  ],
+  "contexts": {
+    "classes": {
+      "description": "A complete top-level Java class inserted after FagTemplate imports.",
+      "automaticImports": ["java.util.*", "java.math.*", "java.text.*", "com.g3cloud.util.*", "net.sourceforge.pinyin4j.PinyinHelper", "com.g3cloud.dbu.oltp.*", "com.g3cloud.common.exceptions.BusiException", "com.cloudcc.core.service.ServiceResult", "com.g3cloud.syseg.servicecore.CCLocker", "com.cloudcc.core.utils.EncryptUtils", "com.g3cloud.common.UserInfo", "com.g3cloud.platform.object.service.CCService", "com.g3cloud.platform.object.remote.CCRemoteClient", "com.g3cloud.platform.object.remote.bean.CCRemoteResult", "com.g3cloud.platform.object.service.CCBotStreamService", "com.g3cloud.platform.object.service.CcSseEmitter", "com.g3cloud.util.Currency", "com.g3cloud.platform.object.CCObject", "com.g3cloud.platform.object.service.SummaryCalculation", "com.g3cloud.platform.common.service.emailservice.SendEmail", "com.g3cloud.platform.common.service.SendSMSService", "org.apache.thrift.*", "jakarta.annotation.Generated", "org.slf4j.Logger", "org.slf4j.LoggerFactory", "java.nio.ByteBuffer", "com.cloudcc.cclog.DevLogger", "org.apache.poi.hssf.usermodel.*", "org.apache.poi.ss.*", "org.apache.poi.xssf.usermodel.*"],
+      "explicitImportsAllowed": true,
+      "requirements": ["Exactly one top-level public class named after the resource.", "Provide public ClassName(UserInfo userInfo).", "Move independent helpers into separate CloudCC custom classes."],
+      "blocked": ["DBMan", "System.exit", "com.cloudcc.database.redis.*", "com.cloudcc.core.service.CCCached", "Fastjson (dynamic compilation unsupported)"]
+    },
+    "triggers": {
+      "description": "A method-body source fragment wrapped by the target cceg trigger template.",
+      "explicitImportsAllowed": false,
+      "ordinary": {
+        "versions": ["2", "3"],
+        "automaticImports": ["java.util.*", "java.math.*", "java.text.*", "net.sourceforge.pinyin4j.PinyinHelper", "com.g3cloud.dbu.oltp.*", "com.g3cloud.common.exceptions.BusiException", "com.cloudcc.core.service.ServiceResult", "com.g3cloud.syseg.servicecore.CCLocker", "com.cloudcc.core.utils.EncryptUtils", "com.g3cloud.common.UserInfo", "com.g3cloud.platform.object.service.CCService", "com.g3cloud.platform.object.remote.CCRemoteClient", "com.g3cloud.platform.object.remote.bean.CCRemoteResult", "com.g3cloud.platform.object.service.CCBotService", "com.g3cloud.util.Currency", "com.g3cloud.platform.object.CCObject", "com.g3cloud.platform.object.service.SummaryCalculation", "com.g3cloud.platform.common.service.emailservice.SendEmail", "com.g3cloud.platform.common.service.SendSMSService", "org.apache.thrift.*", "jakarta.annotation.Generated", "org.slf4j.Logger", "org.slf4j.LoggerFactory", "java.nio.ByteBuffer", "com.g3cloud.util.TimeUtil", "com.cloudcc.cclog.DevLogger"],
+        "injectedVariables": {"userInfo": "Current execution user", "record_old": "Old record map; nullable in some paths", "record_new": "Current record map", "cclogger": "Current-user development logger"},
+        "inheritedType": "CCService"
+      },
+      "batch": {
+        "triggerTimes": ["beforeBatch", "afterBatch", "commitBatch"],
+        "automaticImports": ["java.util.*", "java.math.*", "java.text.*", "net.sourceforge.pinyin4j.PinyinHelper", "com.g3cloud.dbu.oltp.*", "com.cloudcc.core.service.ServiceResult", "com.g3cloud.common.UserInfo", "com.g3cloud.platform.object.service.CCService", "com.g3cloud.platform.object.CCObject", "com.cloudcc.core.trigger.TriggerTime", "org.apache.thrift.*", "jakarta.annotation.Generated", "org.slf4j.Logger", "org.slf4j.LoggerFactory", "java.nio.ByteBuffer", "com.g3cloud.util.TimeUtil", "com.cloudcc.cclog.DevLogger"],
+        "injectedVariables": {"triggerTime": "Batch trigger time", "record_olds": "Old record maps", "record_news": "Current record maps", "userInfo": "Current execution user", "cclogger": "Current-user development logger"},
+        "inheritedType": "CCService"
+      },
+      "restrictions": ["SOURCE is a method-body fragment: import declarations are not allowed.", "Do not declare class, interface, enum or record types.", "Keep triggers thin and move reusable or complex logic into custom classes.", "DBMan and System.exit are not allowed.", "Fastjson is not a development capability because the dynamic compilation path does not support it."]
+    },
+    "timer": {
+      "description": "A method-body source fragment inserted into cceg PeakTemplate.execute().",
+      "wrapper": "com.cloudcc.core.cls.ccpeak.PeakTemplate",
+      "explicitImportsAllowed": false,
+      "automaticImports": ["java.util.*", "java.math.*", "java.text.*", "com.g3cloud.util.*", "net.sourceforge.pinyin4j.PinyinHelper", "com.g3cloud.dbu.oltp.*", "com.g3cloud.common.exceptions.BusiException", "com.cloudcc.core.service.ServiceResult", "com.g3cloud.syseg.servicecore.CCLocker", "com.cloudcc.core.utils.EncryptUtils", "com.g3cloud.common.UserInfo", "com.g3cloud.platform.object.service.CCService", "com.g3cloud.platform.object.remote.CCRemoteClient", "com.g3cloud.platform.object.remote.bean.CCRemoteResult", "com.g3cloud.platform.object.service.CCBotService", "com.g3cloud.util.Currency", "com.g3cloud.platform.object.CCObject", "com.g3cloud.platform.object.service.SummaryCalculation", "com.g3cloud.platform.common.service.emailservice.SendEmail", "com.g3cloud.platform.common.service.SendSMSService", "org.apache.thrift.*", "org.apache.thrift.protocol.*", "org.apache.thrift.transport.*", "org.apache.thrift.server.*", "org.apache.thrift.scheme.*", "org.apache.thrift.async.*", "org.apache.thrift.server.AbstractNonblockingServer.*", "jakarta.annotation.Generated", "org.slf4j.Logger", "org.slf4j.LoggerFactory", "java.nio.ByteBuffer", "com.cloudcc.core.fag.COLTP.*", "com.cloudcc.core.cls.ccpeak.PeakFunction", "com.cloudcc.cclog.DevLogger"],
+      "injectedVariables": {"userInfo": "Current execution user passed to PeakTemplate", "cclogger": "Current-user development logger initialized before SOURCE", "trigger": "ServiceResult returned by the timer wrapper"},
+      "inheritedType": "CCService",
+      "referenceRule": "Types absent from automaticImports must be referenced by fully qualified class name because SOURCE cannot declare import statements.",
+      "requirements": ["Keep timer SOURCE as thin orchestration.", "Move reusable or complex logic into CloudCC custom classes.", "Use bounded pagination, time windows and idempotency keys for batch work."],
+      "restrictions": ["SOURCE is a method-body fragment: import declarations are not allowed.", "Do not declare class, interface, enum or record types.", "DBMan and System.exit are not allowed.", "Fastjson is not a development capability because the dynamic compilation path does not support it."]
+    }
+  }
+}

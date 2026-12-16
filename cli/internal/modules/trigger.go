@@ -513,7 +513,7 @@ func createTriggerResource(args []string, stderr io.Writer, cwd string) error {
 		objectAPIName = filepath.Base(objectPath)
 		packageName = "triggers." + strings.ToLower(objectAPIName) + "." + name
 	}
-	source := fmt.Sprintf("package %s;\n\nimport com.cloudcc.core.*;\n\npublic class %s extends CCTrigger {\n    private final DevLogger cclogger;\n\n    public %s() {\n        super(userInfo);\n        this.cclogger = new DevLogger(userInfo);\n        // @SOURCE_CONTENT_START\n        cclogger.devLogInfo(\"%s trigger start\");\n%s        // TODO: implement trigger logic\n        // @SOURCE_CONTENT_END\n    }\n}\n", packageName, name, name, name, approvalTriggerScaffoldGuide)
+	source := fmt.Sprintf("package %s;\n\nimport com.cloudcc.core.*;\n\npublic class %s extends CCTrigger {\n    private final DevLogger cclogger;\n\n    public %s() {\n        super(userInfo);\n        this.cclogger = new DevLogger(userInfo);\n        // Before editing SOURCE, run: cloudcc capabilities highcode <projectPath> --resource triggers\n        // @SOURCE_CONTENT_START\n        cclogger.devLogInfo(\"%s trigger start\");\n%s        // TODO: implement trigger logic\n        // @SOURCE_CONTENT_END\n    }\n}\n", packageName, name, name, name, approvalTriggerScaffoldGuide)
 	if err := os.WriteFile(filepath.Join(target, name+".java"), []byte(source), 0o644); err != nil {
 		return err
 	}
@@ -532,5 +532,6 @@ func createTriggerResource(args []string, stderr io.Writer, cwd string) error {
 		return err
 	}
 	fmt.Fprintf(stderr, "Created trigger resource: %s\n", target)
+	fmt.Fprintln(stderr, "Before editing SOURCE, run: cloudcc capabilities highcode <projectPath> --resource triggers")
 	return nil
 }
