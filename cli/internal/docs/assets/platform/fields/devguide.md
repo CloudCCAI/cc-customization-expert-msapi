@@ -192,14 +192,31 @@ cloudcc apply msapi <projectPath> <planId>
 }
 ```
 
-只允许 `activity+event+task`、`activity+event`、`activity+task`，一次计划只处理一个 `__c` 存储字段；
-成员 API 和类型必须一致，`Z/C` 继续走原公式/汇总流程。服务端始终扫描三个对象的全部标准、自定义、软删和
+只允许 `activity+event+task`、`activity+event`、`activity+task`，一次计划只处理一个自定义存储字段；
+MetadataService 1.2.40+ / contract 2 接受带或不带 `__c` 的 API 名，保留原名，不自动追加后缀。
+已有成员必须由服务端确认 `ISCUSTOM=1`；标准或身份不明字段拒绝发布。更新只修改显式提供的属性，
+缺失成员继承已确认的共同长度、精度和引用目标；已有存储定义冲突必须先人工核查。
+两成员对应源对象与 Activity 投影；三成员属于迁移扩展。Setup 删除 Event/Task 字段可能删除 Activity
+投影，即使另一成员仍存在；操作前必须检查完整字段组。跨 Setup/MSAPI 并发和真实 Activity 报表读取
+需要目标环境验收，不能以本地规划测试替代。新 CLI 会在后端不支持 contract 2 时提示升级。
+成员 API 和类型必须一致；`Z/C` 为虚拟字段，`AD/LT` 为多槽复合字段，均不适用本单槽操作，继续使用原专用流程。
+服务端始终扫描三个对象的全部标准、自定义、软删和
 残留字段占用，并验证实际表为 `tp_sys_task`。全缺失时选择最小共同真实空槽；部分存在且对齐时保留已有 ID/槽位
 并补成员；全部存在且对齐时只复用或显式更新。错位、歧义、类型冲突或其他 API 占槽时 fail closed，不改槽搬数据。
 
 plan 的 `metadata.activitySharedFieldResult` 必须包含表、共同槽位、分配动作和全部成员真实 ID/动作。apply 按
 `activity -> event -> task` 锁定并重验；发生漂移时重新读取和 plan，禁止降级为三个普通 create。任何层级均不得
 提交 `dataFieldRef` 等服务端自有值。字段选项独立标签继续用真实字段 ID、revision 和 `patch-options` 增量维护。
+
+关联配置按成员字段 ID 维护，不会因为共用槽位而共用权限、布局或选项行：
+
+- Activity 是投影，默认只生成字段及标签，不自动生成简档权限、布局、反向相关列表、自动编号计数器或记录类型选项依赖。
+  如确需投影侧权限、布局、选项、全局选项链接，应在 Activity 成员中显式声明。
+- 已有成员只改标签，不会重建布局、反向相关列表或重置自动编号；显式 `showFormat` 只改格式，已有序列不允许通过 `beginIndex` 重置。
+- 已有简档权限、布局落位与语言标签按自然键复用平台原生 ID；省略的权限和布局属性保留，歧义关系拒绝发布。
+- `IMG/FL` 保留原上传数量与旧水印参数能力。独立图片设置表的新参数 `uploadMode`、`cameraWatermarkStatus`、
+  `uploadWatermarkStatus`、`watermarkStyle`、`showFieldLabel`、`imageFieldSetting` 尚不支持，显式提交会报
+  `activity_shared_field_image_setting_unsupported`，不会静默忽略；需要这些参数时使用平台 Setup 配置。
 
 ### 2.4 MetadataService 完整字段元数据
 

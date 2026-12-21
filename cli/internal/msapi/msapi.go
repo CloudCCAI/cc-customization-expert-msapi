@@ -79,6 +79,11 @@ func Handle(action string, resource string, args []string, stdout io.Writer, cwd
 		if err := validateActivitySharedFieldPlan(body); err != nil {
 			return err
 		}
+		if normalizeDomain(stringValue(body["domain"])) == "fields" && strings.EqualFold(stringValue(body["operation"]), "upsert-activity-shared") {
+			if err := c.requireActivitySharedFields(); err != nil {
+				return err
+			}
+		}
 		if err := validateFormulaFieldPlan(body); err != nil {
 			return err
 		}
@@ -331,9 +336,6 @@ func validateActivitySharedFieldPlan(body map[string]any) error {
 	if logicalAPI == "" {
 		return fmt.Errorf("activity_shared_field_api_required: logicalFieldApi is required")
 	}
-	if !strings.HasSuffix(strings.ToLower(logicalAPI), "__c") {
-		return fmt.Errorf("activity_shared_field_custom_api_required: logicalFieldApi must end with __c")
-	}
 	rawMembers, ok := spec["members"].([]any)
 	if !ok || len(rawMembers) < 2 || len(rawMembers) > 3 {
 		return fmt.Errorf("activity_shared_field_members_invalid: members must contain two or three fields")
@@ -360,7 +362,7 @@ func validateActivitySharedFieldPlan(body map[string]any) error {
 		if fieldType == "" {
 			return fmt.Errorf("activity_shared_field_type_mismatch: member[%d] requires an explicit type", index)
 		}
-		if fieldType == "Z" || fieldType == "C" {
+		if fieldType == "Z" || fieldType == "C" || fieldType == "AD" || fieldType == "LT" {
 			return fmt.Errorf("activity_shared_field_virtual_type_unsupported: member[%d] type %s has no shared slot", index, fieldType)
 		}
 		if sharedType != "" && fieldType != sharedType {
@@ -2509,6 +2511,19 @@ func (c *client) requireSpecialFieldOptions(operation string) error {
 		}
 	}
 	return fmt.Errorf("MetadataService does not advertise fields %s. Special field options require MetadataService 1.2.34+", operation)
+}
+
+func (c *client) requireActivitySharedFields() error {
+	capabilities, err := c.requestJSONMap(http.MethodGet, "/metadata/v1/capabilities", nil)
+	if err != nil {
+		return err
+	}
+	details, _ := capabilities["domainDetails"].(map[string]any)
+	fields, _ := details["fields"].(map[string]any)
+	if stringValue(fields["activitySharedFieldContractVersion"]) == "2" {
+		return nil
+	}
+	return fmt.Errorf("activity_shared_field_backend_upgrade_required: shared publication requires MetadataService 1.2.40+ with activitySharedFieldContractVersion=2; upgrade the backend before planning")
 }
 
 func (c *client) writeJSON(stdout io.Writer, method string, path string, body any) error {

@@ -131,7 +131,7 @@ cloudcc doc platform/fields devguide
 Activity、Event、Task 是唯一的专用例外：三者拥有独立字段 ID，但业务数据共用 `tp_sys_task`。迁移自定义
 字段需要显式使用 MSAPI `fields/upsert-activity-shared`，由 MetadataService 在三个对象的联合占用范围内
 选择或复用一个共同槽位。普通 `fields create/upsert` 仍按对象独立分配，CLI 不会根据同名字段自动推断共享，
-也不得提交 `dataFieldRef`。该能力只支持 `activity+event+task`、`activity+event`、`activity+task` 的 `__c`
+也不得提交 `dataFieldRef`。该能力只支持 `activity+event+task`、`activity+event`、`activity+task` 的自定义
 存储字段，不自动移动历史字段或迁移业务数据。
 
 字段 `id` 也不是业务 API 名。创建字段时可以省略 `id`，由 MetadataService 生成平台兼容的字段 ID；显式自定义字段 ID 必须以 `ffe` 开头、总长 20 位、只含 ASCII 字母数字且不能带下划线，并通过占用校验。不要把 `apiName`、`f_ci_` + `apiName`、对象前缀、年份或样例值拼成字段 ID。更新、删除或引用已有字段时，ID 必须来自查询、scan、创建回执或平台详情回读。历史非法 ID 使用 `cloudcc audit fields` 检查，并用 `cloudcc repair fields` 生成受保护的修复计划，禁止直接修改租户表。

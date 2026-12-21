@@ -1,12 +1,12 @@
 ---
 name: cc-customization-expert-msapi
-version: 2.3.43-msapi
+version: 2.3.44-msapi
 description: "CloudCC CRM/PaaS 实施与开发的 Go 离线技能。Strict MetadataService package: low-code operations require MetadataService."
 ---
 
-# CloudCC CRM 实施专家技能 MSAPI v2.3.43-msapi
+# CloudCC CRM 实施专家技能 MSAPI v2.3.44-msapi
 
-当前技能版本：`2.3.43-msapi`。分发名：`cc-customization-expert-msapi`。
+当前技能版本：`2.3.44-msapi`。分发名：`cc-customization-expert-msapi`。
 
 - AI 编写自定义类、触发器或定时类前必须先运行
   `cloudcc capabilities highcode [projectPath] [keyword] --resource classes|triggers|timer`。该命令从经过完整性校验的
@@ -26,7 +26,7 @@ description: "CloudCC CRM/PaaS 实施与开发的 Go 离线技能。Strict Metad
 - `masterDetailAdd` 一级 Domain 通过 MetadataService `1.2.38+` 提供候选发现、创建、更新、删除、全量排序、
   写后语义回读与补偿回滚。直接 UIAPI 和 Horizontal 通道失败关闭。
 
-- Activity/Event/Task 迁移自定义字段通过 MetadataService `1.2.39+` 的
+- Activity/Event/Task 迁移自定义字段通过 MetadataService `1.2.40+` 的
   `fields/upsert-activity-shared` 为独立字段 ID 原子分配或复用同一个 `tp_sys_task` 槽位；普通 fields
   分配保持对象级，调用方不得提交物理槽位。
 

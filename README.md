@@ -1,4 +1,4 @@
-# cc-customization-expert-msapi v2.3.43-msapi
+# cc-customization-expert-msapi v2.3.44-msapi
 
 编码前先运行 `cloudcc capabilities highcode [projectPath] [keyword] --resource classes|triggers|timer`，查询随真实
 `cceg.jar` 编译包验证过的 JAR/版本、开放类型与方法、自动导入及源码上下文差异。该清单不是目标租户实时
@@ -15,7 +15,7 @@ Classes 高代码指南现在以生产环境 `cloudcc.jar` / `cceg.jar` 为权�
 `masterDetailAdd` 一级 Domain 通过 MetadataService `1.2.38+` 管理主从录入设置，并提供计划、写后回读和
 补偿回滚。运行 `cloudcc doc masterDetailAdd devguide` 查看完整契约。
 
-Activity/Event/Task 迁移自定义字段通过 MetadataService `1.2.39+` 的 `fields/upsert-activity-shared`
+Activity/Event/Task 迁移自定义字段通过 MetadataService `1.2.40+` 的 `fields/upsert-activity-shared`
 为独立字段 ID 统一分配或复用 `tp_sys_task` 槽位；普通字段分配行为不变。
 
 自定义类拉取支持失效本地 ID 的区分大小写精确名称/API 名恢复，并严格核对所有详情回包身份。损坏配置失败关闭；

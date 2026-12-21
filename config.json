@@ -1,6 +1,6 @@
 {
   "packageName": "cc-customization-expert-msapi",
-  "version": "2.3.43-msapi",
+  "version": "2.3.44-msapi",
   "releaseDate": "2026-12-21",
   "compatCloudccCliVersion": "2.5.3",
   "runtime": "go",
@@ -103,9 +103,9 @@
       {
         "capability": "msapi.fields.activitySharedPublication",
         "label": "Activity Event Task shared-field publication",
-        "introducedInSkillVersion": "2.3.43-msapi",
-        "minimumMetadataServiceVersion": "1.2.39",
-        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.39",
+        "introducedInSkillVersion": "2.3.44-msapi",
+        "minimumMetadataServiceVersion": "1.2.40",
+        "metadataServiceReleaseTag": "cc-metadata-service-v1.2.40",
         "domains": [
           "fields"
         ],
