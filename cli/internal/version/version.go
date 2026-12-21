@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.42"
+const Version = "2.3.43"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -48,6 +48,7 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		}
 		return domaincatalog.WriteDetailWithFormat(stdout, args[0], format)
 	case "changelog":
+		fmt.Fprintln(stderr, "- Activity/Event/Task custom fields now have an explicit MSAPI-only shared publication contract: cloudcc plan msapi <projectPath> fields @spec.json upsert-activity-shared. MetadataService 1.2.39 allocates or reuses one tp_sys_task slot across independent member IDs, locks all activity objects at apply, and leaves ordinary field allocation unchanged. Run cloudcc doc fields devguide.")
 		fmt.Fprintln(stderr, "- High-code capability discovery now includes timer using the real cceg PeakTemplate method-body contract and is proactively surfaced by help, class/trigger/timer Domain commands, devguides, create output, and generated source hints. Run cloudcc capabilities highcode [projectPath] [keyword] --resource classes|triggers|timer before editing SOURCE.")
 		fmt.Fprintln(stderr, "- High-code capability discovery now reports the integrity-checked cceg compiler's JAR versions, supported libraries, public types and common methods, plus the different class and trigger import/context rules. Run cloudcc capabilities highcode [projectPath] [keyword] --resource classes|triggers before generating code; target remote validation remains final, and Fastjson is excluded because dynamic compilation does not support it.")
 		fmt.Fprintln(stderr, "- Project-side code now honors ccopenapi-0.1.4's checked Exception on cqlQueryThrowException: every direct caller must catch or declare it, including private helpers; focused JDK 21 probes verify the SDK bytecode and both positive and negative compilation paths.")

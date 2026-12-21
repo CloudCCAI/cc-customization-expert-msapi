@@ -76,6 +76,9 @@ func Handle(action string, resource string, args []string, stdout io.Writer, cwd
 		if err := validateFieldCreatePlan(body); err != nil {
 			return err
 		}
+		if err := validateActivitySharedFieldPlan(body); err != nil {
+			return err
+		}
 		if err := validateFormulaFieldPlan(body); err != nil {
 			return err
 		}
@@ -311,6 +314,67 @@ func validateFieldCreatePlan(body map[string]any) error {
 				}
 			}
 		}
+	}
+	return nil
+}
+
+func validateActivitySharedFieldPlan(body map[string]any) error {
+	if normalizeDomain(stringValue(body["domain"])) != "fields" ||
+		!strings.EqualFold(strings.TrimSpace(stringValue(body["operation"])), "upsert-activity-shared") {
+		return nil
+	}
+	spec, _ := body["spec"].(map[string]any)
+	if spec == nil {
+		return fmt.Errorf("activity_shared_field_members_invalid: spec must be a JSON object")
+	}
+	logicalAPI := strings.TrimSpace(stringValue(spec["logicalFieldApi"]))
+	if logicalAPI == "" {
+		return fmt.Errorf("activity_shared_field_api_required: logicalFieldApi is required")
+	}
+	if !strings.HasSuffix(strings.ToLower(logicalAPI), "__c") {
+		return fmt.Errorf("activity_shared_field_custom_api_required: logicalFieldApi must end with __c")
+	}
+	rawMembers, ok := spec["members"].([]any)
+	if !ok || len(rawMembers) < 2 || len(rawMembers) > 3 {
+		return fmt.Errorf("activity_shared_field_members_invalid: members must contain two or three fields")
+	}
+	objects := map[string]bool{}
+	sharedType := ""
+	for index, raw := range rawMembers {
+		member, ok := raw.(map[string]any)
+		if !ok {
+			return fmt.Errorf("activity_shared_field_members_invalid: member[%d] must be an object", index)
+		}
+		objectID := strings.ToLower(strings.TrimSpace(stringValue(member["objectId"])))
+		if objectID != "activity" && objectID != "event" && objectID != "task" {
+			return fmt.Errorf("activity_shared_field_object_invalid: member[%d].objectId must be activity, event, or task", index)
+		}
+		if objects[objectID] {
+			return fmt.Errorf("activity_shared_field_member_duplicate: object %s is duplicated", objectID)
+		}
+		objects[objectID] = true
+		if strings.TrimSpace(stringValue(member["apiName"])) != logicalAPI {
+			return fmt.Errorf("activity_shared_field_api_mismatch: member[%d].apiName must equal %s", index, logicalAPI)
+		}
+		fieldType := fieldCreateType(member)
+		if fieldType == "" {
+			return fmt.Errorf("activity_shared_field_type_mismatch: member[%d] requires an explicit type", index)
+		}
+		if fieldType == "Z" || fieldType == "C" {
+			return fmt.Errorf("activity_shared_field_virtual_type_unsupported: member[%d] type %s has no shared slot", index, fieldType)
+		}
+		if sharedType != "" && fieldType != sharedType {
+			return fmt.Errorf("activity_shared_field_type_mismatch: all members must use type %s", sharedType)
+		}
+		sharedType = fieldType
+		if err := rejectFieldCreateServerOwnedObject(member, fieldType, fmt.Sprintf("member[%d]", index)); err != nil {
+			return fmt.Errorf("activity_shared_field_server_owned_value: %w", err)
+		}
+	}
+	validMemberSet := objects["activity"] && ((len(objects) == 2 && objects["event"] != objects["task"]) ||
+		(len(objects) == 3 && objects["event"] && objects["task"]))
+	if !validMemberSet {
+		return fmt.Errorf("activity_shared_field_member_set_unsupported: use activity+event, activity+task, or all three objects")
 	}
 	return nil
 }

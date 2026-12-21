@@ -127,7 +127,7 @@ cloudcc plan msapi . fields @stage-options.json patch-special-options
 
 ### 2.1 字段 ID 和选项 ID 规则
 
-- 创建字段时可以省略 `id`，由 MetadataService 按平台兼容格式生成；也可以显式传入。显式自定义字段 ID 必须匹配 `^ffe[A-Za-z0-9]{17}$`：以 `ffe` 开头、总长 20 位、只能包含 ASCII 字母和数字，不能带下划线，并通过占用校验。
+- 创建字段时通常不要传 `id`，由 MetadataService 按平台兼容格式生成；确需显式传入时，自定义字段 ID 必须匹配 `^ffe[A-Za-z0-9]{17}$`：以 `ffe` 开头、总长 20 位、只能包含 ASCII 字母和数字，不能带下划线，并通过占用校验。
 - `apiName` 是调用方需要设计和传入的业务稳定标识；`id` 是平台物理元数据 ID。不要把 `apiName`、`f_ci_` + `apiName`、对象前缀、年份、随机串或示例值拼成字段 `id`。
 - 更新、删除或引用已经存在字段时，字段 `id` 必须来自 `cloudcc get fields`、MetadataService scan/readback、创建回执或平台详情页回读；创建时显式指定的 ID 也必须遵守上述格式与占用校验。
 - 本地选项列表 `options[]` 中也不要自造 `id` 或 `code`。普通创建只传 `value`、排序、默认值、本地化等业务字段；MetadataService 会生成或复用 `tp_sys_code` 行 ID。
@@ -171,7 +171,37 @@ cloudcc apply msapi <projectPath> <planId>
 
 MetadataService `1.2.35+` 按平台口径持久化字段名称：`APINAME` 保留调用方提交的原值，服务端自有的 `SCHEMEFIELD_NAME` 对所有字段类型统一使用 `Locale.ROOT` 转为小写。调用方不应自行预先改写 `apiName`，也不能直接提交 `schemefieldName`。
 
-### 2.3 MetadataService 完整字段元数据
+### 2.3 Activity / Event / Task 共享字段专用发布
+
+Activity、Event、Task 的字段定义拥有独立字段 ID，但其业务数据共用 `tp_sys_task`。分别使用普通
+`fields create` 会继续按对象独立选槽，不会自动形成 Activity 报表投影。必须显式使用：
+
+```text
+cloudcc plan msapi <projectPath> fields @activity-shared-field.json upsert-activity-shared
+cloudcc apply msapi <projectPath> <planId>
+```
+
+```json
+{
+  "logicalFieldApi": "content__c",
+  "members": [
+    {"objectId":"activity","apiName":"content__c","label":"内容","type":"S","length":255},
+    {"objectId":"event","apiName":"content__c","label":"内容","type":"S","length":255},
+    {"objectId":"task","apiName":"content__c","label":"内容","type":"S","length":255}
+  ]
+}
+```
+
+只允许 `activity+event+task`、`activity+event`、`activity+task`，一次计划只处理一个 `__c` 存储字段；
+成员 API 和类型必须一致，`Z/C` 继续走原公式/汇总流程。服务端始终扫描三个对象的全部标准、自定义、软删和
+残留字段占用，并验证实际表为 `tp_sys_task`。全缺失时选择最小共同真实空槽；部分存在且对齐时保留已有 ID/槽位
+并补成员；全部存在且对齐时只复用或显式更新。错位、歧义、类型冲突或其他 API 占槽时 fail closed，不改槽搬数据。
+
+plan 的 `metadata.activitySharedFieldResult` 必须包含表、共同槽位、分配动作和全部成员真实 ID/动作。apply 按
+`activity -> event -> task` 锁定并重验；发生漂移时重新读取和 plan，禁止降级为三个普通 create。任何层级均不得
+提交 `dataFieldRef` 等服务端自有值。字段选项独立标签继续用真实字段 ID、revision 和 `patch-options` 增量维护。
+
+### 2.4 MetadataService 完整字段元数据
 
 `cloudcc plan msapi <projectPath> fields @field.json create` 会按平台元数据保存规则展开字段元数据；对象计划中的 `fields[]` 也使用同一条展开链路。自动编号、查找筛选、相关列表、公式、累计汇总、地址、地理定位、字段权限和布局落位等完整字段能力都应使用 MetadataService spec。
 
