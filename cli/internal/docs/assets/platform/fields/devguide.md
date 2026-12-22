@@ -680,6 +680,20 @@ cloudcc operation msapi <projectPath> <applyId>
 
 如果过滤场景没有 `conditionVals` 条件行，plan 会返回 `summary_filter_conditions_required`，避免生成平台字段编辑页无法显示/编辑筛选条件的字段；如果有条件行但没有 `aggCondition` 且没有 `executeExpression`，plan 会返回 `summary_filter_sql_required`，不会生成一个可能漏数据的累计汇总字段。
 
+MetadataService `1.2.41+` 支持多级累计汇总。上层字段的 `aggregateField` 使用
+`<detailRollupFieldId>:C:<detailRollupFieldApiName>`，其余 spec 与单级相同。SUM 要求下级汇总的实际结果
+为数字、百分比、币种或评分。服务端检查字段归属、关联关系和循环依赖，并生成包含各级筛选与精度的执行表达式。
+币种操作数逐级换算到直接父记录币种。
+
+已有字段可先生成重编译计划。使用内部字段 ID，并在 apply 前审查根字段及上层依赖的变更。
+
+```bash
+cloudcc plan msapi <projectPath> fields '{"id":"<rollupFieldId>"}' recompile-rollup
+```
+
+MetadataService 更新下级定义时会在同一计划内刷新受影响的多级汇总。其他入口修改定义后，
+可以针对修改的字段重新生成计划。运行侧展示换算取决于具体入口。
+
 主详字段会更新明细对象的 `accessable`、`is_master`、`parentobjid`，将主对象标记为 `master`，并向已有后代对象传播新的父路径：
 
 ```json

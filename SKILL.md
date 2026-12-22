@@ -1,12 +1,12 @@
 ---
 name: cc-customization-expert-msapi
-version: 2.3.44-msapi
+version: 2.3.45-msapi
 description: "CloudCC CRM/PaaS 实施与开发的 Go 离线技能。Strict MetadataService package: low-code operations require MetadataService."
 ---
 
-# CloudCC CRM 实施专家技能 MSAPI v2.3.44-msapi
+# CloudCC CRM 实施专家技能 MSAPI v2.3.45-msapi
 
-当前技能版本：`2.3.44-msapi`。分发名：`cc-customization-expert-msapi`。
+当前技能版本：`2.3.45-msapi`。分发名：`cc-customization-expert-msapi`。
 
 - AI 编写自定义类、触发器或定时类前必须先运行
   `cloudcc capabilities highcode [projectPath] [keyword] --resource classes|triggers|timer`。该命令从经过完整性校验的

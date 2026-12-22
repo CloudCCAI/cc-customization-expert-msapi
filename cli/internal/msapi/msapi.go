@@ -84,6 +84,13 @@ func Handle(action string, resource string, args []string, stdout io.Writer, cwd
 				return err
 			}
 		}
+		if normalizeDomain(stringValue(body["domain"])) == "fields" &&
+			(strings.EqualFold(stringValue(body["operation"]), "recompile-rollup") ||
+				strings.EqualFold(stringValue(body["mode"]), "recompile-rollup")) {
+			if err := c.requireRollupRecompile(); err != nil {
+				return err
+			}
+		}
 		if err := validateFormulaFieldPlan(body); err != nil {
 			return err
 		}
@@ -2511,6 +2518,19 @@ func (c *client) requireSpecialFieldOptions(operation string) error {
 		}
 	}
 	return fmt.Errorf("MetadataService does not advertise fields %s. Special field options require MetadataService 1.2.34+", operation)
+}
+
+func (c *client) requireRollupRecompile() error {
+	capabilities, err := c.requestJSONMap(http.MethodGet, "/metadata/v1/capabilities", nil)
+	if err != nil {
+		return err
+	}
+	details, _ := capabilities["domainDetails"].(map[string]any)
+	fields, _ := details["fields"].(map[string]any)
+	if stringValue(fields["nestedRollupOperation"]) == "recompile-rollup" {
+		return nil
+	}
+	return fmt.Errorf("summary_backend_upgrade_required: recompile-rollup requires MetadataService 1.2.41+")
 }
 
 func (c *client) requireActivitySharedFields() error {
