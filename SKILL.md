@@ -1,12 +1,12 @@
 ---
 name: cc-customization-expert-msapi
-version: 2.3.46-msapi
+version: 2.3.47-msapi
 description: "CloudCC CRM/PaaS 实施与开发的 Go 离线技能。Strict MetadataService package: low-code operations require MetadataService."
 ---
 
-# CloudCC CRM 实施专家技能 MSAPI v2.3.46-msapi
+# CloudCC CRM 实施专家技能 MSAPI v2.3.47-msapi
 
-当前技能版本：`2.3.46-msapi`。分发名：`cc-customization-expert-msapi`。
+当前技能版本：`2.3.47-msapi`。分发名：`cc-customization-expert-msapi`。
 
 - AI 编写自定义类、触发器或定时类前必须先运行
   `cloudcc capabilities highcode [projectPath] [keyword] --resource classes|triggers|timer`。该命令从经过完整性校验的
@@ -54,6 +54,8 @@ description: "CloudCC CRM/PaaS 实施与开发的 Go 离线技能。Strict Metad
   不存在 `context`；可直接使用 `userInfo`、`record_old`、`record_new`、`cclogger` 和继承的 `CCService`
   方法。`record_new` 中审批键、各操作节点空值差异、执行用户与历史实际处理人的边界，以及参数化
   `cqlQuerySafe` 查询路径见 `cloudcc doc triggers devguide`。CLI 生成骨架包含同口径注释和最终批准最小示例。
+
+MSAPI 表达式字段后缀由 MetadataService 解析。1.2.44 起，目标明确返回未配置时使用 `__c`；目标或身份缺失时按报错检查当前环境。详见 `cloudcc doc expressionSyntax devguide`。
 
 ## Provider 规则
 

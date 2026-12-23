@@ -49,7 +49,7 @@ var globalCache = struct {
 }{values: map[string]Syntax{}}
 
 func ResolveUIAPI(projectPath string) (Syntax, error) {
-	return resolve(projectPath, func(cfg config.Config) (Syntax, error) {
+	return resolve(projectPath, false, func(cfg config.Config) (Syntax, error) {
 		setupSvc := strings.TrimRight(config.SetupServiceRequestTarget(cfg), "/")
 		if setupSvc == "" {
 			return Syntax{}, unavailable("the active target is incomplete")
@@ -76,15 +76,22 @@ func ResolveMSAPI(projectPath string, fetcher Fetcher) (Syntax, error) {
 	if fetcher == nil {
 		return Syntax{}, unavailable("MetadataService target recognition is unavailable")
 	}
-	return resolve(projectPath, func(config.Config) (Syntax, error) { return fetcher() })
+	return resolve(projectPath, true, func(config.Config) (Syntax, error) { return fetcher() })
 }
 
-func resolve(projectPath string, fetch func(config.Config) (Syntax, error)) (Syntax, error) {
+func resolve(projectPath string, allowUncachedLookup bool, fetch func(config.Config) (Syntax, error)) (Syntax, error) {
 	cfg, err := config.Load(projectPath)
-	if err != nil {
-		return Syntax{}, err
+	var key string
+	if err == nil {
+		key, err = targetFingerprint(cfg)
 	}
-	key, err := targetFingerprint(cfg)
+	if err != nil && allowUncachedLookup {
+		value, fetchErr := fetch(cfg)
+		if fetchErr != nil {
+			return Syntax{}, fetchErr
+		}
+		return normalizeSyntax(value, now())
+	}
 	if err != nil {
 		return Syntax{}, err
 	}

@@ -9,7 +9,7 @@ import (
 	"cloudcc-customization-expert-go/internal/edition"
 )
 
-const Version = "2.3.46"
+const Version = "2.3.47"
 const CompatVersion = "2.5.3"
 
 func Current() string {
@@ -48,6 +48,7 @@ func Handle(action string, args []string, stdout io.Writer, stderr io.Writer) er
 		}
 		return domaincatalog.WriteDetailWithFormat(stdout, args[0], format)
 	case "changelog":
+		fmt.Fprintln(stderr, "- MSAPI queries MetadataService when the local expression cache target is unavailable. MetadataService 1.2.44+ supplies __c for an explicitly unset field suffix.")
 		fmt.Fprintln(stderr, "- Dynamic layout creation validates comparison values and preserves branch/action ownership in MSAPI and Lightning UIAPI. See cloudcc doc pagelayout devguide.")
 		fmt.Fprintln(stderr, "- MetadataService 1.2.41+ supports nested rollup operands and fields recompile-rollup. See cloudcc doc fields devguide.")
 		fmt.Fprintln(stderr, "- Shared field contract 2 removes the __c suffix requirement, verifies existing ISCUSTOM=1 identities, preserves omitted update attributes, inherits shared storage definitions, and rejects storage/state drift. CLI requires MetadataService 1.2.40+. Three-member migration groups are not certified for Setup deletion or cross-channel concurrency; see cloudcc doc fields devguide.")

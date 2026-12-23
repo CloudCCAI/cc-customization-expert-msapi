@@ -1,4 +1,4 @@
-# cc-customization-expert-msapi v2.3.46-msapi
+# cc-customization-expert-msapi v2.3.47-msapi
 
 编码前先运行 `cloudcc capabilities highcode [projectPath] [keyword] --resource classes|triggers|timer`，查询随真实
 `cceg.jar` 编译包验证过的 JAR/版本、开放类型与方法、自动导入及源码上下文差异。该清单不是目标租户实时
