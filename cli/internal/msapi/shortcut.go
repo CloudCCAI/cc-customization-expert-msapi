@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"cloudcc-customization-expert-go/internal/dynamiclayout"
 )
 
 var lowCodeShortcutDomains = map[string]string{
@@ -3902,7 +3904,7 @@ func pageLayoutKindShortcutSpec(action string, kind string, args []string) (map[
 		}
 		spec := map[string]any{"layoutCapability": kind}
 		if looksLikeJSONArg(args[0]) {
-			body, err := parseObject(args[0], "cloudcc "+action+" pagelayout "+kind)
+			body, err := dynamiclayout.ParseBody(args[0], "cloudcc "+action+" pagelayout "+kind)
 			if err != nil {
 				return nil, "", err
 			}
@@ -3910,7 +3912,7 @@ func pageLayoutKindShortcutSpec(action string, kind string, args []string) (map[
 				spec[key] = value
 			}
 		} else if len(args) > 1 && looksLikeJSONArg(args[1]) {
-			body, err := parseObject(args[1], "cloudcc "+action+" pagelayout "+kind)
+			body, err := dynamiclayout.ParseBody(args[1], "cloudcc "+action+" pagelayout "+kind)
 			if err != nil {
 				return nil, "", err
 			}
@@ -3922,6 +3924,32 @@ func pageLayoutKindShortcutSpec(action string, kind string, args []string) (map[
 			}
 		} else {
 			spec["id"] = strings.TrimSpace(args[0])
+		}
+		if action == "create" || action == "add" {
+			if kind == "dynamic-main-condition" {
+				if err := dynamiclayout.Condition(spec, "mainCondition", 1); err != nil {
+					return nil, "", err
+				}
+			}
+			if kind == "dynamic" {
+				rules, err := dynamiclayout.Rows(spec, "dynamicLayouts")
+				if err != nil {
+					return nil, "", err
+				}
+				if len(rules) == 0 {
+					rules = []map[string]any{spec}
+				}
+				for _, rule := range rules {
+					rows, err := dynamiclayout.MainConditions(rule)
+					if err != nil {
+						return nil, "", err
+					}
+					for _, key := range []string{"mainCondition", "fieldId", "operator", "value"} {
+						delete(rule, key)
+					}
+					rule["mainConditions"] = rows
+				}
+			}
 		}
 		switch action {
 		case "enable", "activate":

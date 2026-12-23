@@ -13,6 +13,7 @@ import (
 
 	"cloudcc-customization-expert-go/internal/compatibility"
 	"cloudcc-customization-expert-go/internal/config"
+	"cloudcc-customization-expert-go/internal/dynamiclayout"
 	"cloudcc-customization-expert-go/internal/httpclient"
 	"cloudcc-customization-expert-go/internal/jsonx"
 	"cloudcc-customization-expert-go/internal/msapi"
@@ -1904,13 +1905,13 @@ func handlePageLayoutDynamic(action string, projectPath string, args []string, s
 			return fmt.Errorf("cloudcc %s pagelayout <projectPath> dynamic <dynamicLayoutId>", action)
 		}
 		return postClass(stdout, projectPath, cfg, "setup", "/api/dynamicPageLayout/queryDynamicPageLayout",
-			map[string]any{"id": args[0]})
+			map[string]any{"dynamicId": args[0]})
 	case "create", "add":
 		body, err := pageLayoutDynamicBody(args, "cloudcc "+action+" pagelayout dynamic")
 		if err != nil {
 			return err
 		}
-		return postClass(stdout, projectPath, cfg, "setup", "/api/dynamicPageLayout/add", body)
+		return createNativeDynamicLayout(stdout, projectPath, cfg, body)
 	case "update", "save", "editSave":
 		body, err := pageLayoutDynamicBody(args, "cloudcc "+action+" pagelayout dynamic")
 		if err != nil {
@@ -1936,6 +1937,20 @@ func handlePageLayoutDynamicChild(action string, kind string, projectPath string
 	body, err := pageLayoutDynamicBody(args, "cloudcc "+action+" pagelayout "+kind)
 	if err != nil {
 		return err
+	}
+	if kind == "dynamic-main-condition" && (action == "create" || action == "update" || action == "save") {
+		if err := dynamiclayout.Condition(body, "mainCondition", 1); err != nil {
+			return err
+		}
+		if dynamiclayout.Text(body, "dynamicId") == "" {
+			return fmt.Errorf("dynamicId is required")
+		}
+		if action != "create" && body["mainConditionId"] == nil {
+			body["mainConditionId"] = body["id"]
+		}
+		if action != "create" && dynamiclayout.Text(body, "mainConditionId") == "" {
+			return fmt.Errorf("mainConditionId is required for update")
+		}
 	}
 	paths := map[string]map[string]string{
 		"dynamic-main-condition": {
@@ -1987,12 +2002,12 @@ func pageLayoutDynamicBody(args []string, usage string) (map[string]any, error) 
 	if len(args) == 0 || strings.TrimSpace(args[0]) == "" {
 		return nil, fmt.Errorf("%s requires an encoded JSON body", usage)
 	}
-	body, err := parsePageLayoutEncodedObject(args[0], usage)
+	body, err := dynamiclayout.ParseBody(args[0], usage)
 	if err == nil {
 		return body, nil
 	}
 	if len(args) > 1 && strings.TrimSpace(args[1]) != "" {
-		body, err = parsePageLayoutEncodedObject(args[1], usage)
+		body, err = dynamiclayout.ParseBody(args[1], usage)
 		if err != nil {
 			return nil, err
 		}

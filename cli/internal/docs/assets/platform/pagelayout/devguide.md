@@ -970,6 +970,25 @@ cloudcc delete pagelayout <projectPath> dynamic <dynamicLayoutId>
 
 规则 JSON 常用字段：`id` / `dynamicLayoutId`、`layoutId`、`name`、`description` / `descreption`、`pcOrMobile` / `pc_or_mobile`、`isActive`、`mainCondition`、`mainConditions[]`、`secondConditions[]`、`actions[]`。
 
+创建规则时为每个主条件明确填写字段 ID、平台操作符和比较值。等于使用 `e`，不等于使用 `n`。选项字段传选项编码，数值零和布尔假分别可传 `0` 和 `false`。若需求没有提供比较值，先确认再创建。仅当业务明确要求与空值比较时，传 `"compareEmpty":true`、`"value":""` 及操作符 `e` 或 `n`。平台按字段类型解释空值。多个分支属于同一主字段，动作通过对应条件的 ID 关联。MSAPI 中显式指定的条件 ID 是持久化 ID，创建不同规则时需使用不同 ID。示例中的字段和条件 ID 仅用于说明，请按实际规则替换。
+
+```json
+{
+  "name": "按状态控制编辑",
+  "mainConditions": [
+    {"id":"branch-a","fieldId":"<状态字段ID>","operator":"n","value":"draft"},
+    {"id":"branch-b","fieldId":"<状态字段ID>","operator":"n","value":"closed"},
+    {"id":"branch-c","fieldId":"<状态字段ID>","operator":"e","value":"pending"}
+  ],
+  "actions": [
+    {"mainConditionId":"branch-b","type":"required","fieldId":"<目标字段ID>"},
+    {"mainConditionId":"branch-c","type":"readonly","fieldId":"<目标字段ID>"}
+  ]
+}
+```
+
+MSAPI 建议使用 MetadataService 1.2.43 或以上版本。创建时也可在顶层直接提供首条条件的 `fieldId`、`operator`、`value`；与嵌套写法择一使用。Lightning UIAPI 按原生接口分步保存，并将请求中的条件 ID 映射至服务生成的 ID。创建结果不明确或回滚失败时，先按布局查询已创建规则，再决定是否重试。
+
 主条件：
 
 ```bash
